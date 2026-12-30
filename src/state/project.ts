@@ -13,10 +13,12 @@ export type Frame = {
   hidden: string[];
 };
 
-/**
- * The map project being edited. Objects arrive in milestone 4, saving and loading in milestone 5.
- */
+/** The map project being edited. Saved and loaded by `persistence.ts`. */
 export type ProjectState = {
+  /** Identifies the project in the browser's list of saved projects. */
+  id: string;
+  /** Shown at the top of the page; empty means "Untitled map". */
+  name: string;
   renderer: string;
   baseNames: boolean;
   basePois: boolean;
@@ -33,6 +35,9 @@ export type ProjectState = {
 };
 
 type ProjectStore = ProjectState & {
+  setName: (name: string) => void;
+  /** Replaces everything, e.g. when a saved project is opened. */
+  replaceProject: (state: ProjectState) => void;
   setRenderer: (id: string) => void;
   setBaseNames: (on: boolean) => void;
   setBasePois: (on: boolean) => void;
@@ -64,6 +69,8 @@ export const DEFAULT_CUT: Cutout = { center: [10.45, 51.16], w: 0.035, h: 0.025,
 
 export function initialProjectState(): ProjectState {
   return {
+    id: newId(),
+    name: '',
     renderer: DEFAULT_RENDERER,
     baseNames: true,
     basePois: true,
@@ -83,6 +90,8 @@ function mapFrames(s: ProjectState, change: (f: Frame) => Frame): Frame[] {
 
 export const useProject = create<ProjectStore>()((set) => ({
   ...initialProjectState(),
+  setName: (name) => set({ name }),
+  replaceProject: (state) => set(state),
   setRenderer: (renderer) => set({ renderer }),
   setBaseNames: (baseNames) => set({ baseNames }),
   setBasePois: (basePois) => set({ basePois }),

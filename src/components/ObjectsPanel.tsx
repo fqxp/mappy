@@ -3,6 +3,7 @@ import { format, useT } from '../i18n';
 import { addFreeLabel, addPlace, openEditor, runSearch } from '../objects/actions';
 import { brightness, type MapObject, osmRefString } from '../objects/model';
 import type { Place } from '../objects/nominatim';
+import { loadOutlines } from '../objects/outlines';
 import { useGeometries } from '../state/geometries';
 import { useCurrentFrame, useProject } from '../state/project';
 import { useSearch } from '../state/search';
@@ -181,7 +182,7 @@ function KindIcon({ o }: { o: MapObject }) {
 }
 
 function ObjectList() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const objects = useProject((s) => s.objects);
   const frame = useCurrentFrame();
   const index = useProject((s) => s.current);
@@ -206,6 +207,15 @@ function ObjectList() {
         </button>
       </div>
       {objects.length === 0 && <p className="muted small">{t.objects.empty}</p>}
+      {Object.values(geometries).some((g) => g.status === 'error') && (
+        <button
+          type="button"
+          className="text-button compact"
+          onClick={() => void loadOutlines(lang)}
+        >
+          {t.projects.retry}
+        </button>
+      )}
       <ul className="object-list">
         {objects.map((o) => {
           const visible = !frame.hidden.includes(o.id);

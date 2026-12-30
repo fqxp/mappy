@@ -3,6 +3,8 @@ import { AboutDialog } from './components/AboutDialog';
 import { Header } from './components/Header';
 import { ObjectEditor } from './components/ObjectEditor';
 import { Panel } from './components/Panel';
+import { ProjectsDialog } from './components/ProjectsDialog';
+import { Toast } from './components/Toast';
 import { useT } from './i18n';
 import { useApplyTheme } from './state/theme';
 
@@ -12,6 +14,7 @@ const MapView = lazy(() => import('./map/MapView'));
 export function App() {
   const { t, lang } = useT();
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [projectsOpen, setProjectsOpen] = useState(false);
   useApplyTheme();
 
   useEffect(() => {
@@ -20,7 +23,7 @@ export function App() {
 
   return (
     <div className="app">
-      <Header onAbout={() => setAboutOpen(true)} />
+      <Header onAbout={() => setAboutOpen(true)} onProjects={() => setProjectsOpen(true)} />
       <main className="map-area" aria-label={t.mapRegion}>
         <Suspense
           fallback={
@@ -33,8 +36,10 @@ export function App() {
         </Suspense>
         <Panel />
         <ObjectEditor />
+        <Toast />
       </main>
       {aboutOpen && <AboutDialog onClose={() => setAboutOpen(false)} />}
+      {projectsOpen && <ProjectsDialog onClose={() => setProjectsOpen(false)} />}
     </div>
   );
 }

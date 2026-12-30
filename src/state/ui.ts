@@ -17,6 +17,7 @@ type UiStore = {
   /** The object whose edit dialog is open, and where the dialog is (px in the map area). */
   editing: { id: string; x: number; y: number } | null;
   hover: Hover;
+  toast: { text: string; id: number } | null;
   setPanelHidden: (on: boolean) => void;
   setSheetExpanded: (on: boolean) => void;
   setPanelTab: (tab: 'objects' | 'map') => void;
@@ -25,6 +26,7 @@ type UiStore = {
   setEditing: (editing: { id: string; x: number; y: number } | null) => void;
   moveEditor: (x: number, y: number) => void;
   setHover: (hover: Hover) => void;
+  showToast: (text: string) => void;
 };
 
 export const useUi = create<UiStore>()((set) => ({
@@ -35,6 +37,7 @@ export const useUi = create<UiStore>()((set) => ({
   pickMode: false,
   editing: null,
   hover: null,
+  toast: null,
   setPanelHidden: (panelHidden) => set({ panelHidden }),
   setSheetExpanded: (sheetExpanded) => set({ sheetExpanded }),
   setPanelTab: (panelTab) => set({ panelTab }),
@@ -43,6 +46,7 @@ export const useUi = create<UiStore>()((set) => ({
   setPickMode: (pickMode) => set(pickMode ? { pickMode, drawMode: false } : { pickMode }),
   setEditing: (editing) => set({ editing }),
   setHover: (hover) => set({ hover }),
+  showToast: (text) => set({ toast: { text, id: Date.now() } }),
   moveEditor: (x, y) => set((s) => (s.editing ? { editing: { ...s.editing, x, y } } : {})),
 }));
 
