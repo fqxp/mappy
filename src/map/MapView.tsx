@@ -1,5 +1,6 @@
-import { AttributionControl, Map as MlMap, NavigationControl } from 'maplibre-gl';
+import { AttributionControl, Map as MlMap, NavigationControl, setWorkerUrl } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useT } from '../i18n';
 import { useProject } from '../state/project';
@@ -7,6 +8,10 @@ import { applyBaseToggles, snapshotVisibility } from './baseLayers';
 import { findRenderer } from './renderers';
 
 type Status = 'loading' | 'ready' | 'error' | 'unsupported';
+
+// MapLibre looks for its worker next to its own module file. Vite moves that module (dev
+// pre-bundling, production chunks), so the worker is bundled separately and its URL set here.
+setWorkerUrl(workerUrl);
 
 const EMPTY_STYLE = { version: 8 as const, sources: {}, layers: [] };
 
