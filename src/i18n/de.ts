@@ -134,6 +134,7 @@ export const de: Messages = {
     show: 'In dieser Ansicht einblenden',
     edit: '{name} bearbeiten',
     kinds: { area: 'Fläche', line: 'Linie', point: 'Punkt', label: 'Freier Text' },
+    asPoint: 'als Punkt',
     loading: 'Umriss wird geladen…',
     missing: 'nicht mehr in OpenStreetMap',
     failed: 'Umriss konnte nicht geladen werden',
@@ -150,6 +151,9 @@ export const de: Messages = {
     opacity: 'Deckkraft',
     width: 'Breite',
     dashed: 'Gestrichelt',
+    asPoint: 'Als Punkt darstellen',
+    asPointHint:
+      'Für Flächen und Linien, die im Ausschnitt zu klein sind: als Symbol in ihrer Mitte gezeichnet.',
     size: 'Größe',
     show: 'Anzeigen',
     text: 'Beschriftungstext',

@@ -130,6 +130,7 @@ export const en = {
     show: 'Show in this frame',
     edit: 'Edit {name}',
     kinds: { area: 'Area', line: 'Line', point: 'Point', label: 'Free label' },
+    asPoint: 'as point',
     loading: 'loading outline…',
     missing: 'no longer in OpenStreetMap',
     failed: 'outline could not be loaded',
@@ -146,6 +147,9 @@ export const en = {
     opacity: 'Opacity',
     width: 'Width',
     dashed: 'Dashed',
+    asPoint: 'Show as a point',
+    asPointHint:
+      'For areas and lines too small to see in the cutout: drawn as a symbol at their centre.',
     size: 'Size',
     show: 'Show',
     text: 'Label text',

@@ -44,6 +44,7 @@ const objectSchema = z.object({
   category: z.string().optional(),
   osm: z.object({ type: z.enum(['N', 'W', 'R']), id: z.number().int() }).optional(),
   position: lngLat.optional(),
+  asPoint: z.boolean().optional(),
   style: z.object({
     fill: color,
     fillOpacity: z.number().min(0).max(1),

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { format, useT } from '../i18n';
 import { addFreeLabel, addPlace, openEditor, runSearch } from '../objects/actions';
-import { brightness, type MapObject, osmRefString } from '../objects/model';
+import { brightness, type MapObject, osmRefString, shownAs } from '../objects/model';
 import type { Place } from '../objects/nominatim';
 import { loadOutlines } from '../objects/outlines';
 import { useGeometries } from '../state/geometries';
@@ -166,8 +166,9 @@ function Results() {
 }
 
 function KindIcon({ o }: { o: MapObject }) {
-  const Icon = { area: AreaIcon, line: LineIcon, point: PinIcon, label: LabelIcon }[o.kind];
-  const color = o.kind === 'area' ? o.style.fill : o.kind === 'label' ? null : o.style.color;
+  const kind = shownAs(o);
+  const Icon = { area: AreaIcon, line: LineIcon, point: PinIcon, label: LabelIcon }[kind];
+  const color = kind === 'area' ? o.style.fill : kind === 'label' ? null : o.style.color;
   return (
     <span
       className="kind-swatch"
@@ -250,7 +251,13 @@ function ObjectList() {
                 <span className="object-names">
                   <span className="ellipsis">{o.name}</span>
                   <span className="muted tiny-left ellipsis">
-                    {[t.objects.kinds[o.kind], note].filter(Boolean).join(' · ')}
+                    {[
+                      t.objects.kinds[o.kind],
+                      o.asPoint && shownAs(o) === 'point' ? t.objects.asPoint : '',
+                      note,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </span>
                 </span>
               </div>

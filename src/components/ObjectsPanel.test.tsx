@@ -49,6 +49,13 @@ describe('Objects tab', () => {
     await user.click(screen.getByRole('button', { name: 'Edit City Park' }));
     const dialog = screen.getByRole('dialog', { name: 'City Park' });
     await user.click(within(dialog).getByRole('checkbox', { name: 'Dashed' }));
+    expect(within(dialog).queryByRole('button', { name: 'Star' })).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Show as a point' }));
+    expect(useProject.getState().objects[0]?.asPoint).toBe(true);
+    await user.click(within(dialog).getByRole('button', { name: 'Star' }));
+    expect(useProject.getState().objects[0]?.style.symbol).toBe('star');
+    expect(within(dialog).queryByRole('checkbox', { name: 'Dashed' })).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Show as a point' }));
     expect(useProject.getState().objects[0]?.style.dash).toBe(true);
     const label = within(dialog).getByRole('textbox', { name: 'Label text' });
     await user.clear(label);

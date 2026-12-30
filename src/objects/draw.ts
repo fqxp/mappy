@@ -1,4 +1,4 @@
-import { brightness, FONT_STACKS, type MapObject, type SymbolName } from './model';
+import { brightness, FONT_STACKS, type MapObject, type SymbolName, shownAs } from './model';
 
 /**
  * Drawing of point symbols and labels on a 2D canvas. The same code draws the screen overlay and,
@@ -94,7 +94,7 @@ export function drawObjects(
   };
 
   for (const { object: o, x, y } of items) {
-    if (o.kind !== 'point') continue;
+    if (shownAs(o) !== 'point') continue;
     const r = (o.style.size / 2) * scale;
     ctx.save();
     ctx.translate(x, y);
@@ -124,7 +124,7 @@ export function drawObjects(
     ctx.save();
     ctx.font = labelFont(o, scale);
     ctx.textAlign = 'center';
-    const isPoint = o.kind === 'point';
+    const isPoint = shownAs(o) === 'point';
     ctx.textBaseline = isPoint ? 'bottom' : 'middle';
     const lx = x + label.dx * scale;
     const ly = y + (label.dy - (isPoint ? labelLift(o.style.symbol, o.style.size) : 0)) * scale;
