@@ -1,0 +1,40 @@
+import type { Messages } from './en';
+
+export const de: Messages = {
+  toDark: 'Dunkles Design',
+  toLight: 'Helles Design',
+  more: 'Mehr',
+  language: 'Sprache',
+  langBrowser: 'Browser-Einstellung ({lang})',
+  about: 'Über Mappy',
+  close: 'Schließen',
+  mapRegion: 'Karte',
+  mapPlaceholder: 'Die Karte kommt mit dem nächsten Meilenstein.',
+  aboutDialog: {
+    version: 'Version {version}',
+    tagline:
+      'Karten und Kartenfolgen mit hervorgehobenen Orten, für Druck und Präsentationen. Läuft komplett im Browser.',
+    author: 'Autor',
+    source: 'Quellcode',
+    license: 'Lizenz',
+    libraries: 'Bibliotheken',
+    buildTools: 'Build-Werkzeuge',
+    data: 'Kartendaten & Dienste',
+  },
+  roles: {
+    maplibre: 'Kartendarstellung',
+    react: 'Benutzeroberfläche',
+    zustand: 'App-Zustand',
+    zod: 'Prüfen gespeicherter Daten',
+    versatiles: 'VersaTiles-Kartenstile',
+    fflate: 'ZIP-Export',
+    inter: 'Schrift für Oberfläche und Beschriftungen',
+    vite: 'Bündeln',
+    typescript: 'Typprüfung',
+    biome: 'Linting und Formatierung',
+    vitest: 'Tests',
+    osm: 'Kartendaten',
+    nominatim: 'Ortssuche',
+    tiles: 'Vektorkacheln & Stile',
+  },
+};
