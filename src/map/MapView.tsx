@@ -9,8 +9,9 @@ import { applyBaseToggles, snapshotVisibility } from './baseLayers';
 import { CutoutOverlay } from './CutoutOverlay';
 import { fitCutout, rotateAroundCutout } from './camera';
 import { DrawLayer } from './DrawLayer';
-import { FineTune } from './FineTune';
 import { MapControls } from './MapControls';
+import { setMapInstance } from './mapInstance';
+import { ObjectLayer } from './ObjectLayer';
 import { findRenderer } from './renderers';
 
 type Status = 'loading' | 'ready' | 'error' | 'unsupported';
@@ -78,7 +79,9 @@ export default function MapView() {
       if (!m.isStyleLoaded()) setStatus((s) => (s === 'loading' ? 'error' : s));
     });
     setMap(m);
+    setMapInstance(m);
     return () => {
+      setMapInstance(null);
       m.remove();
       setMap(null);
     };
@@ -126,10 +129,10 @@ export default function MapView() {
       <div ref={containerRef} className="map-canvas" />
       {map && (
         <>
+          <ObjectLayer map={map} />
           <CutoutOverlay map={map} />
           <DrawLayer map={map} />
           <MapControls map={map} />
-          <FineTune map={map} />
         </>
       )}
       <FramesStrip />

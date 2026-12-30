@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { type Cutout, type Ratio, withRatio } from '../map/cutout';
 import { DEFAULT_RENDERER } from '../map/renderers';
+import type { LabelStyle, MapObject, ObjectStyle } from '../objects/model';
 
 /** One map of a sequence: its cutout and which objects are switched off. */
 export type Frame = {
@@ -21,10 +22,14 @@ export type ProjectState = {
   basePois: boolean;
   /** Map credits (© OpenStreetMap contributors …) on the map and in exports. */
   credit: boolean;
+  /** A simple north arrow in a corner of the cutout, on screen and in exports. */
+  windRose: boolean;
   frames: Frame[];
   current: number;
   /** All frames share exactly the same cutout; only the visible objects differ. */
   keepCut: boolean;
+  /** Highlighted places and free labels, drawn in list order (later ones on top). */
+  objects: MapObject[];
 };
 
 type ProjectStore = ProjectState & {
@@ -32,12 +37,20 @@ type ProjectStore = ProjectState & {
   setBaseNames: (on: boolean) => void;
   setBasePois: (on: boolean) => void;
   setCredit: (on: boolean) => void;
+  setWindRose: (on: boolean) => void;
   setCut: (cut: Cutout) => void;
   setRatio: (ratio: Ratio) => void;
   selectFrame: (index: number) => void;
   addFrame: () => void;
   deleteFrame: () => void;
   setKeepCut: (on: boolean) => void;
+  addObject: (obj: MapObject) => void;
+  updateObject: (id: string, patch: Partial<Omit<MapObject, 'style' | 'label'>>) => void;
+  updateStyle: (id: string, patch: Partial<ObjectStyle>) => void;
+  updateLabel: (id: string, patch: Partial<LabelStyle>) => void;
+  removeObject: (id: string) => void;
+  /** Switches an object on or off in the current frame only. */
+  toggleHidden: (id: string) => void;
 };
 
 let idCounter = 0;
@@ -55,9 +68,11 @@ export function initialProjectState(): ProjectState {
     baseNames: true,
     basePois: true,
     credit: true,
+    windRose: false,
     frames: [{ id: newId(), name: '', cut: DEFAULT_CUT, ratio: 'free', hidden: [] }],
     current: 0,
     keepCut: true,
+    objects: [],
   };
 }
 
@@ -72,6 +87,7 @@ export const useProject = create<ProjectStore>()((set) => ({
   setBaseNames: (baseNames) => set({ baseNames }),
   setBasePois: (basePois) => set({ basePois }),
   setCredit: (credit) => set({ credit }),
+  setWindRose: (windRose) => set({ windRose }),
   setCut: (cut) => set((s) => ({ frames: mapFrames(s, (f) => ({ ...f, cut })) })),
   setRatio: (ratio) =>
     set((s) => {
@@ -100,7 +116,46 @@ export const useProject = create<ProjectStore>()((set) => ({
       const { cut, ratio } = currentFrame(s);
       return { keepCut, frames: s.frames.map((f) => ({ ...f, cut, ratio })) };
     }),
+  addObject: (obj) =>
+    set((s) => ({
+      objects: [...s.objects.filter((o) => o.id !== obj.id), obj],
+      // Sequences usually reveal step by step: a new object shows from the current frame on
+      // and is switched off in the frames before it.
+      frames: s.frames.map((f, i) =>
+        i >= s.current
+          ? { ...f, hidden: f.hidden.filter((h) => h !== obj.id) }
+          : { ...f, hidden: [...f.hidden.filter((h) => h !== obj.id), obj.id] },
+      ),
+    })),
+  updateObject: (id, patch) =>
+    set((s) => ({ objects: s.objects.map((o) => (o.id === id ? { ...o, ...patch } : o)) })),
+  updateStyle: (id, patch) =>
+    set((s) => ({
+      objects: s.objects.map((o) => (o.id === id ? { ...o, style: { ...o.style, ...patch } } : o)),
+    })),
+  updateLabel: (id, patch) =>
+    set((s) => ({
+      objects: s.objects.map((o) => (o.id === id ? { ...o, label: { ...o.label, ...patch } } : o)),
+    })),
+  removeObject: (id) =>
+    set((s) => ({
+      objects: s.objects.filter((o) => o.id !== id),
+      frames: s.frames.map((f) => ({ ...f, hidden: f.hidden.filter((h) => h !== id) })),
+    })),
+  toggleHidden: (id) =>
+    set((s) => ({
+      frames: s.frames.map((f, i) => {
+        if (i !== s.current) return f;
+        const hidden = f.hidden.includes(id) ? f.hidden.filter((h) => h !== id) : [...f.hidden, id];
+        return { ...f, hidden };
+      }),
+    })),
 }));
+
+/** Objects switched on in the given frame, in drawing order. */
+export function visibleObjects(s: Pick<ProjectState, 'objects'>, frame: Frame): MapObject[] {
+  return s.objects.filter((o) => !frame.hidden.includes(o.id));
+}
 
 export function currentFrame(s: Pick<ProjectState, 'frames' | 'current'>): Frame {
   return (s.frames[s.current] ?? s.frames[0]) as Frame;

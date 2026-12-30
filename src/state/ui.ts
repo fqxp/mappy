@@ -5,24 +5,37 @@ import { create } from 'zustand';
 type UiStore = {
   panelHidden: boolean;
   sheetExpanded: boolean;
-  fineTuneOpen: boolean;
+  panelTab: 'objects' | 'map';
   /** While on, dragging on the map draws a new cutout instead of panning. */
   drawMode: boolean;
+  /** While on, a click on the map asks OpenStreetMap what is there. */
+  pickMode: boolean;
+  /** The object whose edit dialog is open, and where the dialog is (px in the map area). */
+  editing: { id: string; x: number; y: number } | null;
   setPanelHidden: (on: boolean) => void;
   setSheetExpanded: (on: boolean) => void;
-  setFineTuneOpen: (on: boolean) => void;
+  setPanelTab: (tab: 'objects' | 'map') => void;
   setDrawMode: (on: boolean) => void;
+  setPickMode: (on: boolean) => void;
+  setEditing: (editing: { id: string; x: number; y: number } | null) => void;
+  moveEditor: (x: number, y: number) => void;
 };
 
 export const useUi = create<UiStore>()((set) => ({
   panelHidden: false,
   sheetExpanded: false,
-  fineTuneOpen: false,
+  panelTab: 'objects',
   drawMode: false,
+  pickMode: false,
+  editing: null,
   setPanelHidden: (panelHidden) => set({ panelHidden }),
   setSheetExpanded: (sheetExpanded) => set({ sheetExpanded }),
-  setFineTuneOpen: (fineTuneOpen) => set({ fineTuneOpen }),
-  setDrawMode: (drawMode) => set({ drawMode }),
+  setPanelTab: (panelTab) => set({ panelTab }),
+  // Drawing and picking both own clicks on the map, so only one can be on.
+  setDrawMode: (drawMode) => set(drawMode ? { drawMode, pickMode: false } : { drawMode }),
+  setPickMode: (pickMode) => set(pickMode ? { pickMode, drawMode: false } : { pickMode }),
+  setEditing: (editing) => set({ editing }),
+  moveEditor: (x, y) => set((s) => (s.editing ? { editing: { ...s.editing, x, y } } : {})),
 }));
 
 /** Must match the breakpoint in styles.css. */
@@ -54,7 +67,7 @@ export function mapInsets(
 ): { top: number; right: number; bottom: number; left: number } {
   if (mobile) {
     const sheet = sheetExpanded ? Math.min(470, 0.6 * mapHeight) : 112;
-    return { top: 60, right: 0, bottom: sheet + 64, left: 0 };
+    return { top: 12, right: 60, bottom: sheet + 64, left: 0 };
   }
   return { top: 0, right: 60, bottom: 76, left: panelHidden ? 0 : 352 };
 }

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { AboutDialog } from './components/AboutDialog';
 import { Header } from './components/Header';
+import { ObjectEditor } from './components/ObjectEditor';
 import { Panel } from './components/Panel';
 import { useT } from './i18n';
 import { useApplyTheme } from './state/theme';
@@ -31,6 +32,7 @@ export function App() {
           <MapView />
         </Suspense>
         <Panel />
+        <ObjectEditor />
       </main>
       {aboutOpen && <AboutDialog onClose={() => setAboutOpen(false)} />}
     </div>
