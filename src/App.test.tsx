@@ -1,7 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+
+// MapLibre needs WebGL, which jsdom lacks; the map itself is checked in the browser.
+vi.mock('./map/MapView', () => ({ default: () => <div data-testid="map" /> }));
 
 describe('App shell', () => {
   it('switches the language from the ⋮ menu', async () => {

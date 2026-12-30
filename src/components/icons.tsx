@@ -63,6 +63,18 @@ export const InfoIcon = (p: IconProps) => (
   </Icon>
 );
 
+export const ChevronLeftIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M15 18l-6-6 6-6" />
+  </Icon>
+);
+
+export const PanelIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3 4h18v16H3zM9 4v16" />
+  </Icon>
+);
+
 export const CloseIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M18 6L6 18M6 6l12 12" />

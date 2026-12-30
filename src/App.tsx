@@ -1,8 +1,12 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { AboutDialog } from './components/AboutDialog';
 import { Header } from './components/Header';
+import { Panel } from './components/Panel';
 import { useT } from './i18n';
 import { useApplyTheme } from './state/theme';
+
+// MapLibre is large; load it separately so the shell shows at once.
+const MapView = lazy(() => import('./map/MapView'));
 
 export function App() {
   const { t, lang } = useT();
@@ -17,7 +21,16 @@ export function App() {
     <div className="app">
       <Header onAbout={() => setAboutOpen(true)} />
       <main className="map-area" aria-label={t.mapRegion}>
-        <p className="placeholder muted">{t.mapPlaceholder}</p>
+        <Suspense
+          fallback={
+            <div className="map-status" role="status">
+              {t.mapLoading}
+            </div>
+          }
+        >
+          <MapView />
+        </Suspense>
+        <Panel />
       </main>
       {aboutOpen && <AboutDialog onClose={() => setAboutOpen(false)} />}
     </div>

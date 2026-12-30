@@ -33,7 +33,8 @@ export const credits: CreditGroup[] = [
     title: 'data',
     items: [
       { name: 'OpenStreetMap', role: 'osm', license: 'ODbL-1.0' },
-      // Terms of these services are checked in milestone 2.
+      // Services, not licensed works: their terms ask for the credit shown on each map
+      // (see src/map/renderers.ts).
       { name: 'Nominatim', role: 'nominatim', license: '—' },
       { name: 'OpenFreeMap · VersaTiles · basemap.de', role: 'tiles', license: '—' },
     ],

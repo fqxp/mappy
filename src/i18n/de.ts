@@ -9,7 +9,48 @@ export const de: Messages = {
   about: 'Über Mappy',
   close: 'Schließen',
   mapRegion: 'Karte',
-  mapPlaceholder: 'Die Karte kommt mit dem nächsten Meilenstein.',
+  mapLoading: 'Kartenstil wird geladen…',
+  mapError:
+    'Der Kartenstil konnte nicht geladen werden. Prüfe die Verbindung oder wähle einen anderen Stil.',
+  retry: 'Erneut versuchen',
+  mapUnsupported:
+    'Dieser Browser kann die Karte nicht anzeigen: Er braucht WebGL 2. Versuche einen aktuellen Browser oder schalte die Hardwarebeschleunigung ein.',
+  panel: {
+    label: 'Objekte und Karteneinstellungen',
+    show: 'Seitenleiste zeigen',
+    hide: 'Seitenleiste ausblenden',
+    expand: 'Leiste aufklappen',
+    collapse: 'Leiste zuklappen',
+    tabObjects: 'Objekte',
+    tabMap: 'Kartenstil',
+    objectsSoon: 'Orte suchen und hervorheben kommt mit Meilenstein 4.',
+  },
+  styles: {
+    printCalm: 'Ruhig (Druck)',
+    bmColor: 'Farbe',
+    bmRelief: 'Relief',
+    bmNight: 'Nacht',
+  },
+  groups: {
+    own: 'Eigener',
+    openfreemap: 'OpenFreeMap',
+    versatiles: 'VersaTiles',
+    basemapde: 'basemap.de',
+  },
+  groupNotes: {
+    own: 'Ruhige Basis für Hervorhebungen',
+    openfreemap: 'Weltweit · ohne Schlüssel',
+    versatiles: 'Weltweit · ohne Schlüssel',
+    basemapde: 'Nur Deutschland · sehr detailliert',
+  },
+  baseMap: {
+    title: 'Grundkarte',
+    names: 'Orts- und Straßennamen',
+    pois: 'Interessante Orte',
+    credit: 'Kartennachweis anzeigen (© OpenStreetMap-Mitwirkende)',
+    creditHint:
+      'Die Lizenzen der Kartendaten verlangen diesen Nachweis, wenn du eine Karte veröffentlichst. Schalte ihn nur aus, wenn du die Quellen anderswo nennst.',
+  },
   aboutDialog: {
     version: 'Version {version}',
     tagline:
