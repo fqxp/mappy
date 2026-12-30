@@ -357,23 +357,6 @@ a {
   inset: 0;
 }
 
-.map-credit {
-  position: absolute;
-  right: 4px;
-  bottom: 4px;
-  max-width: calc(100% - 8px);
-  padding: 1px 6px;
-  font-size: 10px;
-  line-height: 1.5;
-  color: #333333;
-  background: rgba(255, 255, 255, 0.82);
-  border-radius: 3px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
 .map-status {
   position: absolute;
   top: 16px;
@@ -525,9 +508,6 @@ a {
   .desktop-only {
     display: none;
   }
-  .map-credit {
-    bottom: 116px;
-  }
 }
 
 /* ---------- style picker ---------- */
@@ -654,4 +634,398 @@ a {
 .map-view .maplibregl-ctrl-group:not(:empty) {
   border-radius: 10px;
   box-shadow: var(--shadow);
+}
+
+/* ---------- cutout ---------- */
+.cutout-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cutout {
+  position: absolute;
+  border: 1.5px solid #ffffff;
+  outline: 1px solid rgba(0, 0, 0, 0.55);
+  box-shadow: 0 0 0 4000px rgba(15, 18, 22, 0.36);
+}
+
+.cutout-edge {
+  position: absolute;
+  pointer-events: auto;
+  cursor: move;
+  touch-action: none;
+}
+.cutout-edge.top,
+.cutout-edge.bottom {
+  left: 12px;
+  right: 12px;
+  height: 14px;
+}
+.cutout-edge.top {
+  top: -7px;
+}
+.cutout-edge.bottom {
+  bottom: -7px;
+}
+.cutout-edge.left,
+.cutout-edge.right {
+  top: 12px;
+  bottom: 12px;
+  width: 14px;
+}
+.cutout-edge.left {
+  left: -7px;
+}
+.cutout-edge.right {
+  right: -7px;
+}
+
+.cutout-corner {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  touch-action: none;
+}
+.cutout-corner span {
+  width: 12px;
+  height: 12px;
+  background: #ffffff;
+  border: 2px solid #2563eb;
+  border-radius: 3px;
+}
+.cutout-corner.tl {
+  left: -15px;
+  top: -15px;
+  cursor: nwse-resize;
+}
+.cutout-corner.tr {
+  right: -15px;
+  top: -15px;
+  cursor: nesw-resize;
+}
+.cutout-corner.bl {
+  left: -15px;
+  bottom: -15px;
+  cursor: nesw-resize;
+}
+.cutout-corner.br {
+  right: -15px;
+  bottom: -15px;
+  cursor: nwse-resize;
+}
+
+/* The chips sit on the map image, so they keep light colours in both themes. */
+.cutout-tools {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: none;
+}
+.cutout-chip {
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #16191d;
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 6px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  pointer-events: auto;
+  white-space: nowrap;
+}
+.cutout-chip select {
+  height: 26px;
+  font: inherit;
+  font-weight: 500;
+  color: #16191d;
+  background: transparent;
+  border: 0;
+}
+.cutout-chip.grip {
+  width: 30px;
+  justify-content: center;
+  padding: 0;
+  cursor: move;
+  touch-action: none;
+}
+.numeric {
+  font-variant-numeric: tabular-nums;
+}
+.cutout-chip.numeric {
+  font-weight: 500;
+}
+
+.cutout-credit {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  max-width: calc(100% - 8px);
+  padding: 1px 5px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: #333333;
+  background: rgba(255, 255, 255, 0.82);
+  border-radius: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- map controls ---------- */
+.map-controls-wrap {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: flex-start;
+  flex-direction: row-reverse;
+  gap: 8px;
+}
+.map-controls {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.map-controls button {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.map-controls button:last-child {
+  border-bottom: 0;
+}
+.map-controls button:hover {
+  background: var(--sub);
+}
+.credit-popover {
+  max-width: 260px;
+  padding: 8px 10px;
+  font-size: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+
+/* ---------- fine-tune ---------- */
+.fine-tune {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: 8px;
+}
+.floating-button.static {
+  position: static;
+}
+.fine-tune-box {
+  width: 284px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+.fine-tune-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.arrow-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 36px);
+  grid-template-rows: repeat(3, 36px);
+  gap: 2px;
+}
+.arrow-pad button,
+.stepper button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: var(--sub);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.fine-tune-steppers {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.stepper > .muted {
+  flex: 1;
+}
+.stepper button {
+  width: 28px;
+  height: 28px;
+}
+.stepper .value {
+  width: 36px;
+  text-align: center;
+}
+.coord-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  font-size: 12px;
+}
+.coord {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.coord input {
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: var(--sub);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+/* ---------- frames strip ---------- */
+.frames-strip {
+  position: absolute;
+  left: 364px;
+  bottom: 12px;
+  max-width: calc(100% - 364px - 170px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  overflow-x: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+.frames-strip[data-panel-hidden="true"] {
+  left: 12px;
+  max-width: calc(100% - 12px - 170px);
+}
+.strip-label {
+  flex: none;
+  padding: 0 6px;
+}
+.frame-pill {
+  flex: none;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.frame-pill[aria-current="true"] {
+  background: var(--acc-soft);
+  border-color: var(--acc);
+}
+.frame-num {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--sub);
+  border-radius: 5px;
+}
+.frame-pill[aria-current="true"] .frame-num {
+  color: var(--acc-text);
+  background: var(--acc);
+}
+.icon-button.dashed {
+  width: 40px;
+  height: 40px;
+  border: 1px dashed var(--line);
+}
+.icon-button.muted {
+  width: 40px;
+  height: 40px;
+}
+.strip-sep {
+  flex: none;
+  width: 1px;
+  height: 28px;
+  margin: 0 4px;
+  background: var(--line);
+}
+.strip-check {
+  flex: none;
+  align-items: center;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+.strip-check input {
+  margin: 0;
+}
+
+@media (max-width: 767px) {
+  .frames-strip,
+  .frames-strip[data-panel-hidden="true"] {
+    left: 8px;
+    right: 8px;
+    bottom: 120px;
+    max-width: none;
+  }
+  .frames-strip[data-sheet-expanded="true"] {
+    display: none;
+  }
+  .fine-tune {
+    left: 12px;
+    right: auto;
+    top: 12px;
+    bottom: auto;
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }

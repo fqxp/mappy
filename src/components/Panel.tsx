@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { useT } from '../i18n';
+import { useUi } from '../state/ui';
 import { ChevronLeftIcon, PanelIcon } from './icons';
 import { StylePanel } from './StylePanel';
 
@@ -12,8 +13,10 @@ type Tab = 'objects' | 'map';
 export function Panel() {
   const { t } = useT();
   const [tab, setTab] = useState<Tab>('map');
-  const [hidden, setHidden] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  const hidden = useUi((s) => s.panelHidden);
+  const setHidden = useUi((s) => s.setPanelHidden);
+  const expanded = useUi((s) => s.sheetExpanded);
+  const setExpanded = useUi((s) => s.setSheetExpanded);
   const tabsId = useId();
 
   if (hidden) {
@@ -37,7 +40,7 @@ export function Panel() {
         className="sheet-grabber"
         aria-label={expanded ? t.panel.collapse : t.panel.expand}
         aria-expanded={expanded}
-        onClick={() => setExpanded((e) => !e)}
+        onClick={() => setExpanded(!expanded)}
       >
         <span />
       </button>

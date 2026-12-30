@@ -75,6 +75,74 @@ export const PanelIcon = (p: IconProps) => (
   </Icon>
 );
 
+export const PlusIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 5v14M5 12h14" />
+  </Icon>
+);
+
+export const MinusIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 12h14" />
+  </Icon>
+);
+
+export const FitIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
+  </Icon>
+);
+
+export const NorthIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 3l5 18-5-4-5 4z" />
+  </Icon>
+);
+
+export const SlidersIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" />
+  </Icon>
+);
+
+export const ArrowIcon = ({ dir, ...p }: IconProps & { dir: 'up' | 'down' | 'left' | 'right' }) => {
+  const d = {
+    up: 'M12 19V5M6 11l6-6 6 6',
+    down: 'M12 5v14M6 13l6 6 6-6',
+    left: 'M19 12H5M11 6l-6 6 6 6',
+    right: 'M5 12h14M13 6l6 6-6 6',
+  }[dir];
+  return (
+    <Icon size={16} {...p}>
+      <path d={d} />
+    </Icon>
+  );
+};
+
+export const RotateLeftIcon = (p: IconProps) => (
+  <Icon size={14} {...p}>
+    <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" />
+  </Icon>
+);
+
+export const RotateRightIcon = (p: IconProps) => (
+  <Icon size={14} {...p}>
+    <path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5" />
+  </Icon>
+);
+
+export const MoveIcon = (p: IconProps) => (
+  <Icon size={16} {...p}>
+    <path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3" />
+  </Icon>
+);
+
+export const TrashIcon = (p: IconProps) => (
+  <Icon size={17} {...p}>
+    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+  </Icon>
+);
+
 export const CloseIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M18 6L6 18M6 6l12 12" />
