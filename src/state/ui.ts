@@ -1,5 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
+import type { Place } from '../objects/nominatim';
+
+/** What the pointer is over in the panel, shown on the map. */
+export type Hover = { kind: 'place'; place: Place } | { kind: 'object'; id: string } | null;
 
 /** Layout state that other parts (e.g. "fit the cutout") need to know about. Not saved. */
 type UiStore = {
@@ -12,6 +16,7 @@ type UiStore = {
   pickMode: boolean;
   /** The object whose edit dialog is open, and where the dialog is (px in the map area). */
   editing: { id: string; x: number; y: number } | null;
+  hover: Hover;
   setPanelHidden: (on: boolean) => void;
   setSheetExpanded: (on: boolean) => void;
   setPanelTab: (tab: 'objects' | 'map') => void;
@@ -19,6 +24,7 @@ type UiStore = {
   setPickMode: (on: boolean) => void;
   setEditing: (editing: { id: string; x: number; y: number } | null) => void;
   moveEditor: (x: number, y: number) => void;
+  setHover: (hover: Hover) => void;
 };
 
 export const useUi = create<UiStore>()((set) => ({
@@ -28,6 +34,7 @@ export const useUi = create<UiStore>()((set) => ({
   drawMode: false,
   pickMode: false,
   editing: null,
+  hover: null,
   setPanelHidden: (panelHidden) => set({ panelHidden }),
   setSheetExpanded: (sheetExpanded) => set({ sheetExpanded }),
   setPanelTab: (panelTab) => set({ panelTab }),
@@ -35,6 +42,7 @@ export const useUi = create<UiStore>()((set) => ({
   setDrawMode: (drawMode) => set(drawMode ? { drawMode, pickMode: false } : { drawMode }),
   setPickMode: (pickMode) => set(pickMode ? { pickMode, drawMode: false } : { pickMode }),
   setEditing: (editing) => set({ editing }),
+  setHover: (hover) => set({ hover }),
   moveEditor: (x, y) => set((s) => (s.editing ? { editing: { ...s.editing, x, y } } : {})),
 }));
 

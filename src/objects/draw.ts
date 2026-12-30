@@ -80,8 +80,18 @@ export function drawObjects(
   ctx: CanvasRenderingContext2D,
   items: DrawItem[],
   scale: number,
+  /** Object under the pointer in the panel: drawn with a bright glow. */
+  highlight?: string,
 ): HitBox[] {
   const boxes: HitBox[] = [];
+  const glow = (draw: () => void) => {
+    ctx.save();
+    ctx.shadowColor = 'rgba(255, 255, 255, 0.95)';
+    ctx.shadowBlur = 14 * scale;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+    draw();
+    ctx.restore();
+  };
 
   for (const { object: o, x, y } of items) {
     if (o.kind !== 'point') continue;
@@ -89,6 +99,7 @@ export function drawObjects(
     ctx.save();
     ctx.translate(x, y);
     const path = symbolPath(o.style.symbol, r);
+    if (o.id === highlight) glow(() => ctx.fill(symbolPath(o.style.symbol, r * 1.6)));
     ctx.fillStyle = o.style.color;
     ctx.fill(path);
     ctx.lineWidth = 2.5 * scale;
@@ -119,6 +130,11 @@ export function drawObjects(
     const ly = y + (label.dy - (isPoint ? labelLift(o.style.symbol, o.style.size) : 0)) * scale;
     const lines = label.text.split('\n');
     const lineHeight = label.size * 1.2 * scale;
+    if (o.id === highlight && o.kind === 'label') {
+      const w = Math.max(...lines.map((line) => ctx.measureText(line).width)) + 12 * scale;
+      const h = lines.length * lineHeight + 6 * scale;
+      glow(() => ctx.fillRect(lx - w / 2, ly - h / 2, w, h));
+    }
     // Multi-line labels grow upwards for points, around the anchor otherwise.
     const firstY = isPoint
       ? ly - (lines.length - 1) * lineHeight

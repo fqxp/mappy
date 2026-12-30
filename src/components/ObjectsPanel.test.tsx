@@ -30,7 +30,7 @@ describe('Objects tab', () => {
   beforeEach(() => {
     useProject.setState(initialProjectState());
     useGeometries.setState({ byId: {} });
-    useUi.setState({ editing: null, pickMode: false, drawMode: false });
+    useUi.setState({ editing: null, pickMode: false, drawMode: false, hover: null });
     useSearch.setState({ status: 'done', source: 'search', results: [park], query: 'park' });
   });
 
@@ -73,6 +73,19 @@ describe('Objects tab', () => {
     const [label] = useProject.getState().objects;
     expect(label?.kind).toBe('label');
     expect(screen.getByRole('dialog', { name: 'New label' })).toBeInTheDocument();
+  });
+
+  it('previews a result and brightens an added object while hovering', async () => {
+    const user = userEvent.setup();
+    render(<ObjectsPanel />);
+    await user.hover(screen.getByText('City Park'));
+    expect(useUi.getState().hover).toMatchObject({ kind: 'place', place: { name: 'City Park' } });
+    await user.unhover(screen.getByText('City Park'));
+    expect(useUi.getState().hover).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    const row = screen.getByRole('button', { name: 'Edit City Park' }).closest('li') as HTMLElement;
+    await user.hover(row);
+    expect(useUi.getState().hover).toEqual({ kind: 'object', id: 'W42' });
   });
 
   it('toggles pick mode', async () => {

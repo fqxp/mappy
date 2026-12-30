@@ -6,7 +6,15 @@ import { type DrawItem, drawObjects, type HitBox, hitTest } from '../objects/dra
 import { geometryOf, useGeometries } from '../state/geometries';
 import { currentFrame, useProject, visibleObjects } from '../state/project';
 import { useUi } from '../state/ui';
-import { ensureObjectLayers, OBJECT_LAYERS, objectFeatures, setObjectData } from './objectLayers';
+import {
+  ensureHoverLayers,
+  ensureObjectLayers,
+  hoverFeatures,
+  OBJECT_LAYERS,
+  objectFeatures,
+  setHoverData,
+  setObjectData,
+} from './objectLayers';
 
 const CLICK_TOLERANCE_PX = 5;
 
@@ -27,19 +35,41 @@ export function ObjectLayer({ map }: { map: MlMap }) {
   // Areas and lines: keep the GeoJSON source in sync, also across style changes.
   useEffect(() => {
     const sync = () => {
-      if (!map.isStyleLoaded()) return;
-      ensureObjectLayers(map);
+      // Not map.isStyleLoaded(): that stays false while tiles load, which skipped updates right
+      // after adding an object or switching styles. Before the style itself has loaded,
+      // addSource throws; 'style.load' calls sync again then.
+      try {
+        ensureObjectLayers(map);
+        ensureHoverLayers(map);
+      } catch {
+        return;
+      }
       const s = useProject.getState();
       setObjectData(map, objectFeatures(visibleObjects(s, currentFrame(s)), geometryOf));
+      const hover = useUi.getState().hover;
+      if (hover?.kind === 'place') {
+        setHoverData(map, hoverFeatures({ mode: 'preview', geometry: hover.place.geometry }));
+      } else if (hover?.kind === 'object') {
+        const object = s.objects.find((o) => o.id === hover.id);
+        const geometry = geometryOf(hover.id);
+        setHoverData(
+          map,
+          hoverFeatures(object && geometry ? { mode: 'object', object, geometry } : null),
+        );
+      } else setHoverData(map, hoverFeatures(null));
     };
     map.on('style.load', sync);
     const unsubProject = useProject.subscribe(sync);
     const unsubGeometries = useGeometries.subscribe(sync);
+    const unsubUi = useUi.subscribe((s, prev) => {
+      if (s.hover !== prev.hover) sync();
+    });
     sync();
     return () => {
       map.off('style.load', sync);
       unsubProject();
       unsubGeometries();
+      unsubUi();
     };
   }, [map]);
 
@@ -71,7 +101,9 @@ export function ObjectLayer({ map }: { map: MlMap }) {
         const p = map.project(anchor);
         items.push({ object: o, x: p.x * dpr, y: p.y * dpr });
       }
-      boxes.current = drawObjects(ctx, items, dpr).map((b) => ({
+      const hover = useUi.getState().hover;
+      const highlight = hover?.kind === 'object' ? hover.id : undefined;
+      boxes.current = drawObjects(ctx, items, dpr, highlight).map((b) => ({
         ...b,
         left: b.left / dpr,
         right: b.right / dpr,
@@ -86,6 +118,9 @@ export function ObjectLayer({ map }: { map: MlMap }) {
     map.on('resize', schedule);
     const unsubProject = useProject.subscribe(schedule);
     const unsubGeometries = useGeometries.subscribe(schedule);
+    const unsubHover = useUi.subscribe((s, prev) => {
+      if (s.hover !== prev.hover) schedule();
+    });
     // Web fonts may arrive after the first draw.
     document.fonts?.addEventListener?.('loadingdone', schedule);
     schedule();
@@ -95,6 +130,7 @@ export function ObjectLayer({ map }: { map: MlMap }) {
       map.off('resize', schedule);
       unsubProject();
       unsubGeometries();
+      unsubHover();
       document.fonts?.removeEventListener?.('loadingdone', schedule);
     };
   }, [map]);

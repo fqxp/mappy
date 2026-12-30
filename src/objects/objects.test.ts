@@ -1,6 +1,6 @@
 import type { Geometry } from 'geojson';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { objectFeatures } from '../map/objectLayers';
+import { hoverFeatures, objectFeatures, PREVIEW_COLOR } from '../map/objectLayers';
 import { initialProjectState, useProject, visibleObjects } from '../state/project';
 import { objectFromPlace } from './actions';
 import { anchorOf, bbox, kindOfGeometry } from './geometry';
@@ -186,5 +186,30 @@ describe('objects in the project', () => {
       fill: area.style.fill,
       dash: false,
     });
+  });
+});
+
+describe('hover features', () => {
+  it('previews a search result in the preview colour', () => {
+    const fc = hoverFeatures({ mode: 'preview', geometry: square });
+    expect(fc.features[0]?.properties).toMatchObject({ mode: 'preview', color: PREVIEW_COLOR });
+  });
+
+  it('brightens an added area with a wide outline in its own colour, but leaves points to the canvas', () => {
+    const area = objectFromPlace(
+      { osm: { type: 'W', id: 1 }, name: 'A', displayName: 'A', category: '', geometry: square },
+      0,
+    );
+    const fc = hoverFeatures({ mode: 'object', object: area, geometry: square });
+    expect(fc.features[0]?.properties).toMatchObject({
+      mode: 'object',
+      color: area.style.stroke,
+      width: area.style.strokeWidth + 8,
+    });
+    const point = { ...area, kind: 'point' as const };
+    expect(
+      hoverFeatures({ mode: 'object', object: point, geometry: square }).features,
+    ).toHaveLength(0);
+    expect(hoverFeatures(null).features).toHaveLength(0);
   });
 });

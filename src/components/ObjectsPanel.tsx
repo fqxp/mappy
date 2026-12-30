@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { format, useT } from '../i18n';
 import { addFreeLabel, addPlace, openEditor, runSearch } from '../objects/actions';
 import { brightness, type MapObject, osmRefString } from '../objects/model';
@@ -5,7 +6,7 @@ import type { Place } from '../objects/nominatim';
 import { useGeometries } from '../state/geometries';
 import { useCurrentFrame, useProject } from '../state/project';
 import { useSearch } from '../state/search';
-import { useUi } from '../state/ui';
+import { type Hover, useUi } from '../state/ui';
 import {
   AreaIcon,
   CloseIcon,
@@ -23,6 +24,7 @@ import {
 /** "Objects" tab: search, pick from the map, and the list of highlighted objects. */
 export function ObjectsPanel() {
   const { t, lang } = useT();
+  useEffect(() => () => useUi.getState().setHover(null), []);
   const query = useSearch((s) => s.query);
   const setQuery = useSearch((s) => s.setQuery);
   const pickMode = useUi((s) => s.pickMode);
@@ -71,6 +73,13 @@ export function ObjectsPanel() {
   );
 }
 
+/** Shows `hover` on the map while the pointer (or keyboard focus) is on the element. */
+function hoverProps(hover: Exclude<Hover, null>) {
+  const set = () => useUi.getState().setHover(hover);
+  const unset = () => useUi.getState().setHover(null);
+  return { onMouseEnter: set, onMouseLeave: unset, onFocus: set, onBlur: unset };
+}
+
 function Results() {
   const { t } = useT();
   const status = useSearch((s) => s.status);
@@ -96,7 +105,10 @@ function Results() {
           type="button"
           className="icon-button small-icon"
           aria-label={t.close}
-          onClick={clear}
+          onClick={() => {
+            useUi.getState().setHover(null);
+            clear();
+          }}
         >
           <CloseIcon size={16} />
         </button>
@@ -113,7 +125,11 @@ function Results() {
       {results.map((p) => {
         const on = isOn(p);
         return (
-          <div key={osmRefString(p.osm)} className="result">
+          <div
+            key={osmRefString(p.osm)}
+            className="result"
+            {...hoverProps({ kind: 'place', place: p })}
+          >
             <div className="result-text">
               <span className="result-name">{p.name}</span>
               <span className="muted tiny-left" title={p.displayName}>
@@ -193,7 +209,12 @@ function ObjectList() {
                   ? t.objects.failed
                   : (o.category ?? '');
           return (
-            <li key={o.id} className="object-row" data-active={editing === o.id}>
+            <li
+              key={o.id}
+              className="object-row"
+              data-active={editing === o.id}
+              {...hoverProps({ kind: 'object', id: o.id })}
+            >
               <button
                 type="button"
                 className="icon-button"

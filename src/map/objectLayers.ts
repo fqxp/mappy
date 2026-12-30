@@ -8,6 +8,13 @@ export const LINE_LAYER = 'mappy-line';
 export const DASH_LAYER = 'mappy-line-dash';
 export const OBJECT_LAYERS = [FILL_LAYER, LINE_LAYER, DASH_LAYER];
 
+export const HOVER_SOURCE = 'mappy-hover';
+const HOVER_FILL = 'mappy-hover-fill';
+const HOVER_LINE = 'mappy-hover-line';
+const HOVER_POINT = 'mappy-hover-point';
+/** Colour for previewing a search result before it is added. */
+export const PREVIEW_COLOR = '#f59e0b';
+
 /** Areas and lines as GeoJSON with their style in the properties. Points are drawn on the canvas. */
 export function objectFeatures(
   objects: MapObject[],
@@ -78,6 +85,90 @@ export function ensureObjectLayers(map: MlMap): void {
       paint: { ...linePaint(), 'line-dasharray': [3, 2] },
     });
   }
+}
+
+/**
+ * Hover feedback on top of everything: a search result previewed in amber, or an added object
+ * brightened (white veil plus a wide, soft outline in its own colour).
+ */
+export function ensureHoverLayers(map: MlMap): void {
+  if (!map.getSource(HOVER_SOURCE)) {
+    map.addSource(HOVER_SOURCE, {
+      type: 'geojson',
+      data: { type: 'FeatureCollection', features: [] },
+    });
+  }
+  if (!map.getLayer(HOVER_FILL)) {
+    map.addLayer({
+      id: HOVER_FILL,
+      type: 'fill',
+      source: HOVER_SOURCE,
+      filter: ['==', ['geometry-type'], 'Polygon'],
+      paint: {
+        'fill-color': ['match', ['get', 'mode'], 'preview', PREVIEW_COLOR, '#ffffff'],
+        'fill-opacity': ['match', ['get', 'mode'], 'preview', 0.25, 0.4],
+      },
+    });
+  }
+  if (!map.getLayer(HOVER_LINE)) {
+    map.addLayer({
+      id: HOVER_LINE,
+      type: 'line',
+      source: HOVER_SOURCE,
+      filter: ['!=', ['geometry-type'], 'Point'],
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
+      paint: {
+        'line-color': ['get', 'color'],
+        'line-width': ['get', 'width'],
+        'line-opacity': ['match', ['get', 'mode'], 'preview', 0.95, 0.5],
+        'line-blur': ['match', ['get', 'mode'], 'preview', 0, 2],
+      },
+    });
+  }
+  if (!map.getLayer(HOVER_POINT)) {
+    map.addLayer({
+      id: HOVER_POINT,
+      type: 'circle',
+      source: HOVER_SOURCE,
+      filter: ['==', ['geometry-type'], 'Point'],
+      paint: {
+        'circle-radius': 9,
+        'circle-color': PREVIEW_COLOR,
+        'circle-stroke-color': '#ffffff',
+        'circle-stroke-width': 2.5,
+      },
+    });
+  }
+}
+
+export function setHoverData(map: MlMap, data: FeatureCollection): void {
+  const source = map.getSource(HOVER_SOURCE) as GeoJSONSource | undefined;
+  source?.setData(data);
+}
+
+/** Hover features for a search result (preview) or an added area/line (brighten). */
+export function hoverFeatures(
+  hover:
+    | { mode: 'preview'; geometry: Geometry }
+    | { mode: 'object'; geometry: Geometry; object: MapObject }
+    | null,
+): FeatureCollection {
+  if (!hover) return { type: 'FeatureCollection', features: [] };
+  if (hover.mode === 'object' && (hover.object.kind === 'point' || hover.object.kind === 'label')) {
+    return { type: 'FeatureCollection', features: [] }; // drawn on the canvas
+  }
+  const properties =
+    hover.mode === 'preview'
+      ? { mode: 'preview', color: PREVIEW_COLOR, width: 3 }
+      : {
+          mode: 'object',
+          color: hover.object.style.stroke,
+          width: hover.object.style.strokeWidth + 8,
+        };
+  return {
+    type: 'FeatureCollection',
+    features: [{ type: 'Feature', geometry: hover.geometry, properties }],
+  };
 }
 
 export function setObjectData(map: MlMap, data: FeatureCollection): void {
