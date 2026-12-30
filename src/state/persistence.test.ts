@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { setMapInstance } from '../map/mapInstance';
 import { objectFromPlace } from '../objects/actions';
 import { createNominatim } from '../objects/nominatim';
 import { loadOutlines } from '../objects/outlines';
@@ -17,7 +18,7 @@ import {
   toFile,
 } from './persistence';
 import { type Frame, initialProjectState, type ProjectState, useProject } from './project';
-import { computeStatus, hasUnsavedWork, saveAs } from './projectActions';
+import { computeStatus, hasUnsavedWork, openState, saveAs } from './projectActions';
 
 const square = {
   type: 'Polygon' as const,
@@ -181,5 +182,27 @@ describe('loading outlines after opening', () => {
     const api = createNominatim(async () => new Response('', { status: 503 }));
     await loadOutlines('en', api);
     expect(useGeometries.getState().byId.W42?.status).toBe('error');
+  });
+});
+
+describe('opening a project', () => {
+  it('moves the map to the opened cutout, also when reopening the same project', () => {
+    const jumpTo = vi.fn();
+    const container = { clientWidth: 1000, clientHeight: 800 };
+    setMapInstance({ jumpTo, getContainer: () => container } as never);
+    const s = sample();
+    useProject.setState(s);
+    const moved = {
+      ...s,
+      frames: [
+        {
+          ...(s.frames[0] as Frame),
+          cut: { center: [13.4, 52.5] as [number, number], w: 0.01, h: 0.01, bearing: 0 },
+        },
+      ],
+    };
+    openState(moved, 'en');
+    expect(jumpTo).toHaveBeenCalledWith(expect.objectContaining({ center: [13.4, 52.5] }));
+    setMapInstance(null);
   });
 });

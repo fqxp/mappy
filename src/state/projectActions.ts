@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { fitCutout } from '../map/camera';
+import { getMapInstance } from '../map/mapInstance';
 import { loadOutlines } from '../objects/outlines';
 import { useGeometries } from './geometries';
 import {
@@ -12,7 +14,7 @@ import {
   saveProject,
   toFile,
 } from './persistence';
-import { initialProjectState, newId, type ProjectState, useProject } from './project';
+import { currentFrame, initialProjectState, newId, type ProjectState, useProject } from './project';
 import { useSearch } from './search';
 import { useUi } from './ui';
 
@@ -26,6 +28,10 @@ export function openState(state: ProjectState, lang: string): void {
   useSearch.getState().clear();
   useUi.setState({ editing: null, hover: null });
   useProject.getState().replaceProject(state);
+  // Always show the opened project's cutout. (Reopening the same project keeps its frame ids,
+  // so the map's "frame changed" check alone would leave the view where it was.)
+  const map = getMapInstance();
+  if (map) fitCutout(map, currentFrame(state).cut);
   void loadOutlines(lang);
 }
 
