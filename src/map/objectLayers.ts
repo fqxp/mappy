@@ -89,7 +89,8 @@ export function ensureObjectLayers(map: MlMap): void {
 
 /**
  * Hover feedback on top of everything: a search result previewed in amber, or an added object
- * brightened (white veil plus a wide, soft outline in its own colour).
+ * lightened a little (a faint white veil over areas, a faint white line over lines), never wider
+ * than the object itself.
  */
 export function ensureHoverLayers(map: MlMap): void {
   if (!map.getSource(HOVER_SOURCE)) {
@@ -106,7 +107,7 @@ export function ensureHoverLayers(map: MlMap): void {
       filter: ['==', ['geometry-type'], 'Polygon'],
       paint: {
         'fill-color': ['match', ['get', 'mode'], 'preview', PREVIEW_COLOR, '#ffffff'],
-        'fill-opacity': ['match', ['get', 'mode'], 'preview', 0.25, 0.4],
+        'fill-opacity': ['match', ['get', 'mode'], 'preview', 0.25, 0.18],
       },
     });
   }
@@ -120,8 +121,7 @@ export function ensureHoverLayers(map: MlMap): void {
       paint: {
         'line-color': ['get', 'color'],
         'line-width': ['get', 'width'],
-        'line-opacity': ['match', ['get', 'mode'], 'preview', 0.95, 0.5],
-        'line-blur': ['match', ['get', 'mode'], 'preview', 0, 2],
+        'line-opacity': ['match', ['get', 'mode'], 'preview', 0.95, 0.3],
       },
     });
   }
@@ -160,10 +160,11 @@ export function hoverFeatures(
   const properties =
     hover.mode === 'preview'
       ? { mode: 'preview', color: PREVIEW_COLOR, width: 3 }
-      : {
+      : // Areas: only the fill is lightened; lines: a faint white line of the same width.
+        {
           mode: 'object',
-          color: hover.object.style.stroke,
-          width: hover.object.style.strokeWidth + 8,
+          color: '#ffffff',
+          width: hover.object.kind === 'line' ? hover.object.style.strokeWidth : 0,
         };
   return {
     type: 'FeatureCollection',

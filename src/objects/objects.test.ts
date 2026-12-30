@@ -195,17 +195,17 @@ describe('hover features', () => {
     expect(fc.features[0]?.properties).toMatchObject({ mode: 'preview', color: PREVIEW_COLOR });
   });
 
-  it('brightens an added area with a wide outline in its own colour, but leaves points to the canvas', () => {
+  it('lightens an added area without drawing its border wider, and leaves points to the canvas', () => {
     const area = objectFromPlace(
       { osm: { type: 'W', id: 1 }, name: 'A', displayName: 'A', category: '', geometry: square },
       0,
     );
     const fc = hoverFeatures({ mode: 'object', object: area, geometry: square });
-    expect(fc.features[0]?.properties).toMatchObject({
-      mode: 'object',
-      color: area.style.stroke,
-      width: area.style.strokeWidth + 8,
-    });
+    expect(fc.features[0]?.properties).toMatchObject({ mode: 'object', width: 0 });
+    const line = { ...area, kind: 'line' as const };
+    expect(
+      hoverFeatures({ mode: 'object', object: line, geometry: square }).features[0]?.properties,
+    ).toMatchObject({ width: line.style.strokeWidth });
     const point = { ...area, kind: 'point' as const };
     expect(
       hoverFeatures({ mode: 'object', object: point, geometry: square }).features,
