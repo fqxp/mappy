@@ -31,6 +31,8 @@ export function DrawLayer({ map }: { map: MlMap }) {
   const drawMode = useUi((s) => s.drawMode);
   const setDrawMode = useUi((s) => s.setDrawMode);
   const [box, setBox] = useState<Box | null>(null);
+  /** Crosshair lines through the pointer while it is ready to draw, or drawing. */
+  const [guide, setGuide] = useState<Point | null>(null);
   const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
 
   useEffect(() => {
@@ -48,6 +50,15 @@ export function DrawLayer({ map }: { map: MlMap }) {
     let start: Point | null = null;
     let activeId: number | null = null;
     let viaShift = false;
+    let shiftHeld = false;
+
+    // Crosshair cursor (CSS) whenever a drag would draw.
+    const markReady = () => {
+      const ready = useUi.getState().drawMode || shiftHeld || start !== null;
+      root.dataset.drawReady = String(ready);
+      if (!ready) setGuide(null);
+      return ready;
+    };
 
     const local = (e: PointerEvent): Point => {
       const r = container.getBoundingClientRect();
@@ -83,9 +94,17 @@ export function DrawLayer({ map }: { map: MlMap }) {
       e.stopPropagation();
       start = local(e);
       activeId = e.pointerId;
+      setGuide(start);
     };
 
     const onMove = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') shiftHeld = e.shiftKey;
+      const ready = markReady();
+      const overMap = (e.target as Element | null)?.closest?.('.maplibregl-canvas-container');
+      // Mice and pens get the lines while hovering; fingers only while drawing.
+      if (start && e.pointerId === activeId) setGuide(local(e));
+      else if (ready && overMap && e.pointerType !== 'touch') setGuide(local(e));
+      else if (!start) setGuide(null);
       if (e.pointerId !== activeId || !start) return;
       const p = local(e);
       if (Math.hypot(p.x - start.x, p.y - start.y) >= MIN_DRAG_PX) setBox(boxOf(map, start, p));
@@ -100,18 +119,39 @@ export function DrawLayer({ map }: { map: MlMap }) {
         useUi.getState().setDrawMode(false);
       }
       stop();
+      markReady();
     };
 
     const onCancel = (e: PointerEvent) => {
       pointers.delete(e.pointerId);
       if (e.pointerId === activeId) stop();
+      markReady();
     };
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Shift') return;
+      shiftHeld = e.type === 'keydown';
+      markReady();
+    };
+    const onLeave = () => {
+      if (!start) setGuide(null);
+    };
+    const unsubscribe = useUi.subscribe(markReady);
+    markReady();
 
     root.addEventListener('pointerdown', onDown, true);
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('keyup', onKey);
+    root.addEventListener('pointerleave', onLeave);
     return () => {
+      unsubscribe();
+      delete root.dataset.drawReady;
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onKey);
+      root.removeEventListener('pointerleave', onLeave);
       root.removeEventListener('pointerdown', onDown, true);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
@@ -130,6 +170,12 @@ export function DrawLayer({ map }: { map: MlMap }) {
 
   return (
     <>
+      {guide && (
+        <>
+          <div className="draw-guide horizontal" style={{ top: guide.y }} aria-hidden="true" />
+          <div className="draw-guide vertical" style={{ left: guide.x }} aria-hidden="true" />
+        </>
+      )}
       {box && (
         <div
           className="draw-box"

@@ -1099,3 +1099,26 @@ a {
     max-width: calc(100% - 80px);
   }
 }
+
+/* Crosshair whenever a drag draws a cutout (beats MapLibre's grab cursor by specificity). */
+.map-view[data-draw-ready="true"] .maplibregl-canvas-container.maplibregl-interactive,
+.map-view[data-draw-ready="true"] .maplibregl-canvas-container.maplibregl-interactive:active {
+  cursor: crosshair;
+}
+
+.draw-guide {
+  position: absolute;
+  pointer-events: none;
+  background: rgba(37, 99, 235, 0.9);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+.draw-guide.horizontal {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+.draw-guide.vertical {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
