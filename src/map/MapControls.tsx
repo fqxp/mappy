@@ -1,9 +1,18 @@
 import type { Map as MlMap } from 'maplibre-gl';
 import { useState } from 'react';
-import { FitIcon, InfoIcon, MinusIcon, NorthIcon, PlusIcon } from '../components/icons';
+import {
+  DrawIcon,
+  FitIcon,
+  FromViewIcon,
+  InfoIcon,
+  MinusIcon,
+  NorthIcon,
+  PlusIcon,
+} from '../components/icons';
 import { useT } from '../i18n';
 import { currentFrame, useCurrentFrame, useProject } from '../state/project';
-import { fitCutout } from './camera';
+import { useUi } from '../state/ui';
+import { cutoutFromView, fitCutout } from './camera';
 import { findRenderer } from './renderers';
 
 /** Zooming here only changes the view; the cutout stays on the same place of the map. */
@@ -14,6 +23,8 @@ export function MapControls({ map }: { map: MlMap }) {
   const credit = useProject((s) => s.credit);
   const rendererCredit = useProject((s) => findRenderer(s.renderer).credit);
   const [showCredit, setShowCredit] = useState(false);
+  const drawMode = useUi((s) => s.drawMode);
+  const setDrawMode = useUi((s) => s.setDrawMode);
 
   return (
     <div className="map-controls-wrap">
@@ -41,6 +52,23 @@ export function MapControls({ map }: { map: MlMap }) {
           onClick={() => fitCutout(map)}
         >
           <FitIcon />
+        </button>
+        <button
+          type="button"
+          aria-label={t.controls.fromView}
+          title={t.controls.fromView}
+          onClick={() => setCut(cutoutFromView(map))}
+        >
+          <FromViewIcon />
+        </button>
+        <button
+          type="button"
+          aria-label={t.controls.draw}
+          title={t.controls.draw}
+          aria-pressed={drawMode}
+          onClick={() => setDrawMode(!drawMode)}
+        >
+          <DrawIcon />
         </button>
         <button
           type="button"

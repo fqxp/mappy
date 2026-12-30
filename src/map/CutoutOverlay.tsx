@@ -1,9 +1,10 @@
 import type { Map as MlMap } from 'maplibre-gl';
 import { type PointerEvent, useRef } from 'react';
-import { MoveIcon } from '../components/icons';
+import { ArrowIcon, MoveIcon } from '../components/icons';
 import { useT } from '../i18n';
 import { currentFrame, useCurrentFrame, useProject } from '../state/project';
-import { useMapCamera } from './camera';
+import { useUi } from '../state/ui';
+import { cutoutFromView, fitCutout, useMapCamera } from './camera';
 import {
   moveBy,
   oppositeCorner,
@@ -12,6 +13,7 @@ import {
   type Ratio,
   resizeFromCorner,
   screenRect,
+  visibility,
 } from './cutout';
 import { findRenderer } from './renderers';
 
@@ -35,8 +37,11 @@ export function CutoutOverlay({ map }: { map: MlMap }) {
   const setCut = useProject((s) => s.setCut);
   const setRatio = useProject((s) => s.setRatio);
   const drag = useRef<Drag | null>(null);
+  const drawMode = useUi((s) => s.drawMode);
 
   const rect = screenRect(cam, frame.cut);
+  const container = map.getContainer();
+  const vis = visibility(rect, container.clientWidth, container.clientHeight);
 
   const local = (e: PointerEvent): Point => {
     const r = map.getContainer().getBoundingClientRect();
@@ -136,6 +141,60 @@ export function CutoutOverlay({ map }: { map: MlMap }) {
           </div>
         ))}
       </div>
+
+      {vis.kind === 'offscreen' && (
+        <OffscreenChip
+          angle={vis.angle}
+          width={container.clientWidth}
+          height={container.clientHeight}
+          label={t.cutout.offscreen}
+          title={t.cutout.showIt}
+          onClick={() => fitCutout(map)}
+        />
+      )}
+      {vis.kind === 'tooLarge' && !drawMode && (
+        <div className="map-hint" role="status">
+          <span>{t.cutout.tooLarge}</span>
+          <button type="button" className="link-button" onClick={() => fitCutout(map)}>
+            {t.controls.fit}
+          </button>
+          <button type="button" className="link-button" onClick={() => setCut(cutoutFromView(map))}>
+            {t.controls.fromView}
+          </button>
+        </div>
+      )}
     </div>
+  );
+}
+
+/** Sits at the screen edge in the direction of an off-screen cutout. */
+function OffscreenChip(props: {
+  angle: number;
+  width: number;
+  height: number;
+  label: string;
+  title: string;
+  onClick: () => void;
+}) {
+  const { angle, width, height, label, title, onClick } = props;
+  const dx = Math.cos(angle);
+  const dy = Math.sin(angle);
+  // Distance from the center to the edge (minus room for the chip) along the direction.
+  const t = Math.min(
+    Math.abs(dx) > 1e-6 ? (width / 2 - 70) / Math.abs(dx) : Number.POSITIVE_INFINITY,
+    Math.abs(dy) > 1e-6 ? (height / 2 - 30) / Math.abs(dy) : Number.POSITIVE_INFINITY,
+  );
+  return (
+    <button
+      type="button"
+      className="offscreen-chip"
+      title={title}
+      aria-label={title}
+      style={{ left: width / 2 + dx * t, top: height / 2 + dy * t }}
+      onClick={onClick}
+    >
+      <ArrowIcon dir="right" style={{ transform: `rotate(${angle}rad)` }} />
+      <span>{label}</span>
+    </button>
   );
 }

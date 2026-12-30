@@ -129,3 +129,57 @@ export function cutoutForView(
   const ws = worldSize(zoom);
   return { center, w: (fill * areaW) / ws, h: (fill * areaH) / ws, bearing: 0 };
 }
+
+export type Box = { left: number; top: number; width: number; height: number };
+
+/** The largest box of the given ratio that fits inside `box`, centered in it. */
+export function fitRatio(box: Box, ratio: Ratio): Box {
+  const r = ratioValue(ratio);
+  if (!r) return box;
+  const width = Math.min(box.width, box.height * r);
+  const height = width / r;
+  return {
+    left: box.left + (box.width - width) / 2,
+    top: box.top + (box.height - height) / 2,
+    width,
+    height,
+  };
+}
+
+/** A cutout covering a screen box (the map's bearing is the cutout's bearing). */
+export function cutoutFromBox(cam: Camera, box: Box, bearing: number): Cutout {
+  const ws = worldSize(cam.getZoom());
+  const center = cam.unproject({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
+  return { center, w: box.width / ws, h: box.height / ws, bearing };
+}
+
+/** Shrinks a box by `margin` (a fraction of its size) on each side. */
+export function inset(box: Box, margin: number): Box {
+  return {
+    left: box.left + box.width * margin,
+    top: box.top + box.height * margin,
+    width: box.width * (1 - 2 * margin),
+    height: box.height * (1 - 2 * margin),
+  };
+}
+
+export type Visibility =
+  | { kind: 'visible' }
+  /** Larger than the screen: no corner handle can be reached. */
+  | { kind: 'tooLarge' }
+  /** Completely off screen; `angle` points from the screen center towards it (radians). */
+  | { kind: 'offscreen'; angle: number };
+
+export function visibility(rect: ScreenRect, width: number, height: number): Visibility {
+  const left = rect.cx - rect.w / 2;
+  const right = rect.cx + rect.w / 2;
+  const top = rect.cy - rect.h / 2;
+  const bottom = rect.cy + rect.h / 2;
+  if (right < 0 || left > width || bottom < 0 || top > height) {
+    return { kind: 'offscreen', angle: Math.atan2(rect.cy - height / 2, rect.cx - width / 2) };
+  }
+  const inside = (x: number, y: number) => x >= 0 && x <= width && y >= 0 && y <= height;
+  const anyCorner =
+    inside(left, top) || inside(right, top) || inside(left, bottom) || inside(right, bottom);
+  return anyCorner ? { kind: 'visible' } : { kind: 'tooLarge' };
+}

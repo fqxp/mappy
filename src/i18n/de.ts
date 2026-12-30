@@ -8,6 +8,7 @@ export const de: Messages = {
   langBrowser: 'Browser-Einstellung ({lang})',
   about: 'Über Mappy',
   close: 'Schließen',
+  cancel: 'Abbrechen',
   mapRegion: 'Karte',
   mapLoading: 'Kartenstil wird geladen…',
   mapError:
@@ -46,6 +47,9 @@ export const de: Messages = {
   cutout: {
     ratio: 'Format',
     move: 'Ziehen, um den Ausschnitt zu verschieben',
+    offscreen: 'Ausschnitt',
+    showIt: 'Ausschnitt zeigen',
+    tooLarge: 'Der Ausschnitt ist größer als der Bildschirm.',
     ratios: {
       free: 'Frei',
       '16:9': '16:9',
@@ -62,6 +66,11 @@ export const de: Messages = {
     fit: 'Ganzen Ausschnitt zeigen',
     north: 'Ausschnitt wieder nach Norden ausrichten',
     credit: 'Kartennachweis',
+    fromView: 'Ausschnitt an sichtbare Karte anpassen',
+    draw: 'Neuen Ausschnitt zeichnen',
+    drawHint: 'Ziehe auf der Karte, um den neuen Ausschnitt zu zeichnen. Esc bricht ab.',
+    drawHintTouch:
+      'Ziehe mit einem Finger, um den neuen Ausschnitt zu zeichnen. Mit zwei Fingern bewegst du weiter die Karte.',
   },
   fineTune: {
     title: 'Feinjustierung',

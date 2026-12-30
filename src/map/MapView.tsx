@@ -8,6 +8,7 @@ import { currentFrame, useProject } from '../state/project';
 import { applyBaseToggles, snapshotVisibility } from './baseLayers';
 import { CutoutOverlay } from './CutoutOverlay';
 import { fitCutout, rotateAroundCutout } from './camera';
+import { DrawLayer } from './DrawLayer';
 import { FineTune } from './FineTune';
 import { MapControls } from './MapControls';
 import { findRenderer } from './renderers';
@@ -126,6 +127,7 @@ export default function MapView() {
       {map && (
         <>
           <CutoutOverlay map={map} />
+          <DrawLayer map={map} />
           <MapControls map={map} />
           <FineTune map={map} />
         </>

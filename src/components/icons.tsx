@@ -143,6 +143,20 @@ export const TrashIcon = (p: IconProps) => (
   </Icon>
 );
 
+export const FromViewIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3" y="5" width="18" height="14" rx="1.5" />
+    <path d="M7 9v6h10V9z" strokeDasharray="2 2" />
+  </Icon>
+);
+
+export const DrawIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 14V4h10" strokeDasharray="2.5 2.5" />
+    <path d="M10 20h10V10M20 20l-6-6" />
+  </Icon>
+);
+
 export const CloseIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M18 6L6 18M6 6l12 12" />

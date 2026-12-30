@@ -2,7 +2,15 @@ import type { Map as MlMap } from 'maplibre-gl';
 import { useEffect, useMemo, useReducer } from 'react';
 import { currentFrame, useProject } from '../state/project';
 import { MOBILE_QUERY, mapInsets, useUi } from '../state/ui';
-import { type Camera, type Cutout, zoomToFit } from './cutout';
+import {
+  type Box,
+  type Camera,
+  type Cutout,
+  cutoutFromBox,
+  fitRatio,
+  inset,
+  zoomToFit,
+} from './cutout';
 
 export function cameraOf(map: MlMap): Camera {
   return {
@@ -58,4 +66,23 @@ export function rotateAroundCutout(map: MlMap, cut: Cutout): void {
   map.jumpTo({ bearing: cut.bearing });
   const after = map.project(cut.center);
   map.panBy([after.x - before.x, after.y - before.y], { animate: false });
+}
+
+/** The part of the map not covered by panels, in px relative to the map container. */
+export function visibleBox(map: MlMap): Box {
+  const el = map.getContainer();
+  const pad = currentInsets(map);
+  return {
+    left: pad.left,
+    top: pad.top,
+    width: Math.max(100, el.clientWidth - pad.left - pad.right),
+    height: Math.max(100, el.clientHeight - pad.top - pad.bottom),
+  };
+}
+
+/** Makes the cutout match what is visible now (with a margin), keeping a fixed ratio. */
+export function cutoutFromView(map: MlMap): Cutout {
+  const { ratio, cut } = currentFrame(useProject.getState());
+  const box = fitRatio(inset(visibleBox(map), 0.06), ratio);
+  return cutoutFromBox(cameraOf(map), box, cut.bearing);
 }

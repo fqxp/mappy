@@ -7,6 +7,7 @@ export const en = {
   langBrowser: 'Browser setting ({lang})',
   about: 'About Mappy',
   close: 'Close',
+  cancel: 'Cancel',
   mapRegion: 'Map',
   mapLoading: 'Loading map style…',
   mapError: 'The map style could not be loaded. Check your connection or pick another style.',
@@ -44,6 +45,9 @@ export const en = {
   cutout: {
     ratio: 'Ratio',
     move: 'Drag to move the cutout',
+    offscreen: 'Cutout',
+    showIt: 'Show the cutout',
+    tooLarge: 'The cutout is larger than the screen.',
     ratios: {
       free: 'Free',
       '16:9': '16:9',
@@ -60,6 +64,10 @@ export const en = {
     fit: 'Show the whole cutout',
     north: 'Rotate the cutout back to north',
     credit: 'Map credits',
+    fromView: 'Make the cutout match the visible map',
+    draw: 'Draw a new cutout',
+    drawHint: 'Drag on the map to draw the new cutout. Esc cancels.',
+    drawHintTouch: 'Drag with one finger to draw the new cutout. Two fingers still move the map.',
   },
   fineTune: {
     title: 'Fine-tune',

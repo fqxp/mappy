@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   type Camera,
   type Cutout,
+  cutoutFromBox,
+  fitRatio,
   groundSize,
+  inset,
   MIN_SIZE_PX,
   moveBy,
   oppositeCorner,
@@ -10,6 +13,7 @@ import {
   resizeFromCorner,
   scaleBy,
   screenRect,
+  visibility,
   withRatio,
   worldSize,
   zoomToFit,
@@ -110,5 +114,45 @@ describe('fitting and sizes', () => {
     const c: Cutout = { center: [0, 0], w: 0.001, h: 0.0005, bearing: 0 };
     expect(groundSize(c).w).toBeCloseTo(40_075, 0);
     expect(groundSize({ ...c, center: [0, 60] }).w).toBeCloseTo(20_037.5, 0);
+  });
+});
+
+describe('boxes', () => {
+  const box = { left: 0, top: 0, width: 400, height: 200 };
+
+  it('fits a fixed ratio inside, centered', () => {
+    expect(fitRatio(box, 'free')).toBe(box);
+    expect(fitRatio(box, '1:1')).toEqual({ left: 100, top: 0, width: 200, height: 200 });
+  });
+
+  it('insets by a fraction', () => {
+    expect(inset(box, 0.1)).toEqual({ left: 40, top: 20, width: 320, height: 160 });
+  });
+
+  it('turns a screen box into a cutout', () => {
+    const c = cutoutFromBox(cam, { left: 0, top: 50, width: 200, height: 100 }, 7);
+    expect(c.center[0]).toBeCloseTo(1);
+    expect(c.center[1]).toBeCloseTo(-1);
+    expect(c.w).toBeCloseTo(cut.w);
+    expect(c.bearing).toBe(7);
+  });
+});
+
+describe('visibility', () => {
+  it('is visible while a corner is on screen', () => {
+    expect(visibility({ cx: 100, cy: 100, w: 100, h: 100 }, 800, 600).kind).toBe('visible');
+    expect(visibility({ cx: 0, cy: 0, w: 100, h: 100 }, 800, 600).kind).toBe('visible');
+  });
+
+  it('is too large when no corner can be reached', () => {
+    expect(visibility({ cx: 400, cy: 300, w: 2000, h: 2000 }, 800, 600).kind).toBe('tooLarge');
+  });
+
+  it('points to an off-screen cutout', () => {
+    const v = visibility({ cx: 2000, cy: 300, w: 100, h: 100 }, 800, 600);
+    expect(v.kind).toBe('offscreen');
+    if (v.kind === 'offscreen') expect(v.angle).toBeCloseTo(0);
+    const up = visibility({ cx: 400, cy: -500, w: 100, h: 100 }, 800, 600);
+    if (up.kind === 'offscreen') expect(up.angle).toBeCloseTo(-Math.PI / 2);
   });
 });

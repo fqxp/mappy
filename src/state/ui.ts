@@ -6,18 +6,23 @@ type UiStore = {
   panelHidden: boolean;
   sheetExpanded: boolean;
   fineTuneOpen: boolean;
+  /** While on, dragging on the map draws a new cutout instead of panning. */
+  drawMode: boolean;
   setPanelHidden: (on: boolean) => void;
   setSheetExpanded: (on: boolean) => void;
   setFineTuneOpen: (on: boolean) => void;
+  setDrawMode: (on: boolean) => void;
 };
 
 export const useUi = create<UiStore>()((set) => ({
   panelHidden: false,
   sheetExpanded: false,
   fineTuneOpen: false,
+  drawMode: false,
   setPanelHidden: (panelHidden) => set({ panelHidden }),
   setSheetExpanded: (sheetExpanded) => set({ sheetExpanded }),
   setFineTuneOpen: (fineTuneOpen) => set({ fineTuneOpen }),
+  setDrawMode: (drawMode) => set({ drawMode }),
 }));
 
 /** Must match the breakpoint in styles.css. */
