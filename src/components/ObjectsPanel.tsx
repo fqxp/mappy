@@ -76,7 +76,17 @@ export function ObjectsPanel() {
 /** Shows `hover` on the map while the pointer (or keyboard focus) is on the element. */
 function hoverProps(hover: Exclude<Hover, null>) {
   const set = () => useUi.getState().setHover(hover);
-  const unset = () => useUi.getState().setHover(null);
+  // Only clear if this item is still the one shown: a late blur (e.g. a button that becomes
+  // disabled after a click) must not clear the highlight of the item now under the pointer.
+  const unset = () => {
+    const current = useUi.getState().hover;
+    const same =
+      current?.kind === hover.kind &&
+      (current.kind === 'place'
+        ? hover.kind === 'place' && current.place.osm.id === hover.place.osm.id
+        : hover.kind === 'object' && current.id === hover.id);
+    if (same) useUi.getState().setHover(null);
+  };
   return { onMouseEnter: set, onMouseLeave: unset, onFocus: set, onBlur: unset };
 }
 
