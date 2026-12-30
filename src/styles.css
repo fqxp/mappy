@@ -350,7 +350,9 @@ a {
 
 /* ---------- map ---------- */
 .map-view,
-.map-canvas {
+/* MapLibre's stylesheet makes its container position: relative; keep it filling the area. */
+.map-view .map-canvas.maplibregl-map,
+.map-view .map-canvas {
   position: absolute;
   inset: 0;
 }
