@@ -1,7 +1,8 @@
 import { useId } from 'react';
 import { useT } from '../i18n';
 import { type RendererGroup, renderers } from '../map/renderers';
-import { useProject } from '../state/project';
+import { currentFrame, useCurrentFrame, useProject } from '../state/project';
+import { NorthIcon, RotateLeftIcon, RotateRightIcon } from './icons';
 
 const GROUPS: RendererGroup[] = ['own', 'openfreemap', 'versatiles', 'basemapde'];
 
@@ -15,6 +16,13 @@ export function StylePanel() {
   const credit = useProject((s) => s.credit);
   const { setBaseNames, setBasePois, setCredit } = useProject.getState();
   const creditHintId = useId();
+  const bearing = useCurrentFrame().cut.bearing;
+  const windRose = useProject((s) => s.windRose);
+  const rotate = (deg: number | null) => {
+    const s = useProject.getState();
+    const cut = currentFrame(s).cut;
+    s.setCut({ ...cut, bearing: deg === null ? 0 : cut.bearing + deg });
+  };
 
   return (
     <div className="stack-16">
@@ -77,6 +85,47 @@ export function StylePanel() {
         <p id={creditHintId} className="muted small hint">
           {t.baseMap.creditHint}
         </p>
+      </section>
+
+      <section className="stack-10 divided" aria-labelledby="rotation-title">
+        <h3 id="rotation-title" className="section-label">
+          {t.baseMap.rotation}
+        </h3>
+        <div className="rotation-row">
+          <button
+            type="button"
+            className="icon-button bordered"
+            aria-label={t.baseMap.rotateLeft}
+            title={t.baseMap.rotateLeft}
+            onClick={() => rotate(-1)}
+          >
+            <RotateLeftIcon size={16} />
+          </button>
+          <output className="numeric rotation-value" aria-live="polite">
+            {Math.round(bearing)}°
+          </output>
+          <button
+            type="button"
+            className="icon-button bordered"
+            aria-label={t.baseMap.rotateRight}
+            title={t.baseMap.rotateRight}
+            onClick={() => rotate(1)}
+          >
+            <RotateRightIcon size={16} />
+          </button>
+          <button type="button" className="text-button" onClick={() => rotate(null)}>
+            <NorthIcon size={16} />
+            <span>{t.baseMap.toNorth}</span>
+          </button>
+        </div>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={windRose}
+            onChange={(e) => useProject.getState().setWindRose(e.target.checked)}
+          />
+          <span>{t.baseMap.windRose}</span>
+        </label>
       </section>
     </div>
   );

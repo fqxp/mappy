@@ -1,7 +1,8 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { useT } from '../i18n';
 import { useUi } from '../state/ui';
 import { ChevronLeftIcon, PanelIcon } from './icons';
+import { ObjectsPanel } from './ObjectsPanel';
 import { StylePanel } from './StylePanel';
 
 type Tab = 'objects' | 'map';
@@ -12,7 +13,8 @@ type Tab = 'objects' | 'map';
  */
 export function Panel() {
   const { t } = useT();
-  const [tab, setTab] = useState<Tab>('map');
+  const tab = useUi((s) => s.panelTab);
+  const setTab = useUi((s) => s.setPanelTab);
   const hidden = useUi((s) => s.panelHidden);
   const setHidden = useUi((s) => s.setPanelHidden);
   const expanded = useUi((s) => s.sheetExpanded);
@@ -80,7 +82,7 @@ export function Panel() {
         id={`${tabsId}-panel`}
         aria-labelledby={`${tabsId}-${tab}`}
       >
-        {tab === 'map' ? <StylePanel /> : <p className="muted small">{t.panel.objectsSoon}</p>}
+        {tab === 'map' ? <StylePanel /> : <ObjectsPanel />}
       </div>
     </section>
   );

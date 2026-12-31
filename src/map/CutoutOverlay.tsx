@@ -33,6 +33,7 @@ export function CutoutOverlay({ map }: { map: MlMap }) {
   const cam = useMapCamera(map);
   const frame = useCurrentFrame();
   const credit = useProject((s) => s.credit);
+  const windRose = useProject((s) => s.windRose);
   const renderer = useProject((s) => findRenderer(s.renderer));
   const setCut = useProject((s) => s.setCut);
   const setRatio = useProject((s) => s.setRatio);
@@ -129,6 +130,7 @@ export function CutoutOverlay({ map }: { map: MlMap }) {
         </div>
 
         {credit && <div className="cutout-credit">{renderer.credit}</div>}
+        {windRose && <WindRose bearing={frame.cut.bearing} />}
 
         {CORNERS.map(({ sx, sy, cls }) => (
           <div
@@ -196,5 +198,35 @@ function OffscreenChip(props: {
       <ArrowIcon dir="right" style={{ transform: `rotate(${angle}rad)` }} />
       <span>{label}</span>
     </button>
+  );
+}
+
+/** A plain north arrow: the map is turned by `bearing`, so north points that much to the left. */
+export function WindRose({ bearing }: { bearing: number }) {
+  return (
+    <svg className="wind-rose" viewBox="-20 -26 40 52" aria-hidden="true">
+      <g transform={`rotate(${-bearing})`}>
+        <path
+          d="M0 -12 L7 12 L0 7 L-7 12 Z"
+          fill="#1b1f24"
+          stroke="#ffffff"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+        <text
+          y="-15"
+          textAnchor="middle"
+          fontSize="11"
+          fontWeight="700"
+          fontFamily="Inter, system-ui, sans-serif"
+          fill="#1b1f24"
+          stroke="#ffffff"
+          strokeWidth="2.5"
+          paintOrder="stroke"
+        >
+          N
+        </text>
+      </g>
+    </svg>
   );
 }
