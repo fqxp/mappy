@@ -250,7 +250,14 @@ export const de: Messages = {
     exportZip: 'ZIP exportieren',
     previewReady: 'Die Vorschau ist fertig.',
     openPreview: 'Vorschau öffnen',
-    hint: 'Die Vorschau zeigt die aktuelle Ansicht in einem neuen Tab.',
+    hint: 'Die Vorschau zeigt die ganze aktuelle Ansicht in einem neuen Tab.',
+    detail: 'Kartendetails',
+    details: { '-1': 'Weniger', 0: 'Normal', 1: 'Mehr', 2: 'Viel mehr' },
+    detailHint:
+      'Mehr Details zeigen kleinere Straßen, Gebäude und mehr Namen; Schrift und Linien behalten ihre Druckgröße.',
+    previewCaption: 'Die Mitte des Exports in Druckgröße.',
+    previewLoading: 'Vorschau wird gezeichnet…',
+    previewError: 'Die Vorschau konnte nicht gezeichnet werden.',
     errors: {
       webgl:
         'Dieser Browser kann die Karte nicht für den Export rendern (WebGL 2 fehlt oder der Speicher reicht nicht).',

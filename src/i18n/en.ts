@@ -239,7 +239,14 @@ export const en = {
     exportZip: 'Export ZIP',
     previewReady: 'The preview is ready.',
     openPreview: 'Open preview',
-    hint: 'Preview shows the current frame in a new tab.',
+    hint: 'Preview shows the whole current frame in a new tab.',
+    detail: 'Map detail',
+    details: { '-1': 'Less', 0: 'Normal', 1: 'More', 2: 'Much more' },
+    detailHint:
+      'More detail shows smaller streets, buildings and more names; text and lines keep their printed size.',
+    previewCaption: 'The middle of the export at printed size.',
+    previewLoading: 'Drawing preview…',
+    previewError: 'The preview could not be drawn.',
     errors: {
       webgl: 'This browser can’t render the map for export (WebGL 2 is missing or out of memory).',
       style: 'The map style could not be loaded. Check your connection.',

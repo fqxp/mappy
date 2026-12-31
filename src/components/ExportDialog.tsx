@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { DETAIL_LEVELS } from '../export/detail';
 import {
   fromInches,
   isPrint,
@@ -12,6 +13,7 @@ import { format, useT } from '../i18n';
 import { useExportSettings } from '../state/exportSettings';
 import { currentFrame, useProject } from '../state/project';
 import { Dialog } from './Dialog';
+import { ExportPreview } from './ExportPreview';
 
 /** Beyond this, warn: slow, and phones may run out of memory. */
 const LARGE_MP = 60;
@@ -87,6 +89,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
         project,
         frames: list,
         size: { target, printDpi, width, unit, dpi },
+        detail: useExportSettings.getState().detail,
         lang,
         baseName: project.name || t.projects.untitled,
         signal: controller.signal,
@@ -223,6 +226,26 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
           ))}
         </fieldset>
       )}
+
+      <fieldset className="export-field" disabled={busy}>
+        <legend className="section-label">{e.detail}</legend>
+        <div className="seg">
+          {DETAIL_LEVELS.map((d) => (
+            <label key={d} className="seg-option">
+              <input
+                type="radio"
+                name="export-detail"
+                className="visually-hidden"
+                checked={settings.detail === d}
+                onChange={() => settings.set({ detail: d })}
+              />
+              {e.details[d]}
+            </label>
+          ))}
+        </div>
+        <p className="muted small no-margin">{e.detailHint}</p>
+        {!tooLarge && <ExportPreview size={size} detail={settings.detail} />}
+      </fieldset>
 
       {frames.length > 1 && (
         <fieldset className="export-field" disabled={busy}>

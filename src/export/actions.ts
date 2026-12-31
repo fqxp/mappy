@@ -7,6 +7,7 @@ export type ExportRequest = {
   project: ProjectState;
   frames: { frame: Frame; name: string }[];
   size: SizeChoice;
+  detail: number;
   lang: string;
   /** Base of the file name, e.g. the project name. */
   baseName: string;
@@ -34,6 +35,7 @@ export async function exportFrames(req: ExportRequest): Promise<{ blob: Blob; fi
       project: req.project,
       frame,
       size: sizeFor(frame.cut, req.size),
+      detail: req.detail,
       lang: req.lang,
       signal: req.signal,
       onProgress: (share) => req.onProgress?.((i + share) / req.frames.length, i),

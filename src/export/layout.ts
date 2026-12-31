@@ -175,6 +175,8 @@ export type TilePlan = {
   rows: { y: number; height: number; tiles: Tile[] }[];
   tileW: number;
   tileH: number;
+  /** Pixel ratio of the render (see `renderRatio`). */
+  pixelRatio: number;
 };
 
 /** Largest canvas side used for one render; MapLibre's own default limit, safe on most GPUs. */
@@ -182,40 +184,65 @@ export const MAX_TILE = 4096;
 /** Pixel budget for one strip canvas; iOS refuses canvases above ~16.7 MP. */
 export const MAX_STRIP_PIXELS = 16_000_000;
 
-/** Smallest CSS step whose device size is a whole number at this dpi. */
-function cssStep(dpi: number): number {
+export type Region = { x: number; y: number; width: number; height: number };
+
+export const fullRegion = (size: ExportSize): Region => ({
+  x: 0,
+  y: 0,
+  width: size.width,
+  height: size.height,
+});
+
+/**
+ * The pixel ratio the map is rendered with: the print ratio (dpi / 96), divided by the detail
+ * factor 2^detail (a higher zoom drawn with fewer pixels per CSS px). As a fraction, so tile
+ * sizes can be chosen to be whole pixels.
+ */
+export function renderRatio(size: ExportSize, detail = 0): { num: number; den: number } {
+  const up = 2 ** Math.max(0, detail);
+  const down = 2 ** Math.max(0, -detail);
+  return { num: size.dpi * down, den: CSS_DPI * up };
+}
+
+/** Smallest CSS step whose device size is a whole number at this ratio. */
+function cssStep({ num, den }: { num: number; den: number }): number {
   const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
-  return CSS_DPI / gcd(dpi, CSS_DPI);
+  return den / gcd(num, den);
 }
 
 /**
- * Splits the image into tiles small enough for the GPU, grouped in horizontal strips small
- * enough for a 2D canvas. Tile sizes are whole device pixels, so tiles meet without seams.
+ * Splits a region of the image into tiles small enough for the GPU, grouped in horizontal strips
+ * small enough for a 2D canvas. Tile sizes are whole device pixels, so tiles meet without seams.
  */
 export function planTiles(
   size: ExportSize,
+  detail = 0,
+  region: Region = fullRegion(size),
   maxTile = MAX_TILE,
   maxStrip = MAX_STRIP_PIXELS,
 ): TilePlan {
-  const step = cssStep(size.dpi);
-  const pr = size.pixelRatio;
+  const ratio = renderRatio(size, detail);
+  const step = cssStep(ratio);
+  const pr = ratio.num / ratio.den;
   const fitSize = (devicePx: number, limit: number) => {
     const cssMax = Math.max(step, Math.floor(limit / pr / step) * step);
     const cssNeeded = Math.ceil(devicePx / pr / step) * step;
     return Math.min(cssMax, cssNeeded);
   };
-  const cssW = fitSize(size.width, maxTile);
+  const cssW = fitSize(region.width, maxTile);
   const cssH = fitSize(
-    size.height,
-    Math.min(maxTile, Math.max(1, Math.floor(maxStrip / size.width))),
+    region.height,
+    Math.min(maxTile, Math.max(1, Math.floor(maxStrip / region.width))),
   );
   const tileW = Math.round(cssW * pr);
   const tileH = Math.round(cssH * pr);
   const rows: TilePlan['rows'] = [];
-  for (let y = 0; y < size.height; y += tileH) {
+  const bottom = region.y + region.height;
+  const right = region.x + region.width;
+  for (let y = region.y; y < bottom; y += tileH) {
     const tiles: Tile[] = [];
-    for (let x = 0; x < size.width; x += tileW) tiles.push({ x, y, cssW, cssH });
-    rows.push({ y, height: Math.min(tileH, size.height - y), tiles });
+    for (let x = region.x; x < right; x += tileW) tiles.push({ x, y, cssW, cssH });
+    rows.push({ y, height: Math.min(tileH, bottom - y), tiles });
   }
-  return { rows, tileW, tileH };
+  return { rows, tileW, tileH, pixelRatio: pr };
 }

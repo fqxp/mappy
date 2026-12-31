@@ -13,6 +13,7 @@ const schema = z.object({
   unit: z.enum(['mm', 'in', 'px']).catch('mm'),
   dpi: z.number().int().min(10).max(2400).catch(300),
   allFrames: z.boolean().catch(false),
+  detail: z.union([z.literal(-1), z.literal(0), z.literal(1), z.literal(2)]).catch(0),
 });
 
 export type ExportSettings = z.infer<typeof schema>;

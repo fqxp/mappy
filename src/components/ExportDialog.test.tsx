@@ -10,6 +10,10 @@ const exportFrames = vi.fn(async (_req: unknown) => ({
   filename: 'map.png',
 }));
 const downloadBlob = vi.fn();
+vi.mock('../export/render', () => ({
+  renderPreview: vi.fn(async () => document.createElement('canvas')),
+}));
+
 vi.mock('../export/actions', () => ({
   exportFrames: (req: unknown) => exportFrames(req),
   downloadBlob: (...a: unknown[]) => downloadBlob(...a),
@@ -37,6 +41,7 @@ describe('Export dialog', () => {
       unit: 'mm',
       dpi: 300,
       allFrames: false,
+      detail: 0,
     });
     exportFrames.mockClear();
     downloadBlob.mockClear();
@@ -91,5 +96,16 @@ describe('Export dialog', () => {
     };
     expect(req.frames).toHaveLength(3);
     expect(req.size).toMatchObject({ target: 'a4l', printDpi: 300 });
+  });
+
+  it('passes the detail level and shows a preview', async () => {
+    setup();
+    const user = userEvent.setup();
+    render(<ExportDialog onClose={() => {}} />);
+    expect(screen.getByText('The middle of the export at printed size.')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'More' }));
+    await user.click(screen.getByRole('button', { name: 'Export PNG' }));
+    await vi.waitFor(() => expect(downloadBlob).toHaveBeenCalled());
+    expect(exportFrames.mock.calls[0]?.[0]).toMatchObject({ detail: 1 });
   });
 });
