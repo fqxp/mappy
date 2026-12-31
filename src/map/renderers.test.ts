@@ -45,7 +45,7 @@ describe('calmStyle', () => {
 });
 
 describe('outlineStyle', () => {
-  it('draws areas as 1 px outlines and every line 1 px wide, without fills', () => {
+  it('draws everything as 1 px black lines and black labels, without fills or colours', () => {
     const style = {
       version: 8,
       sources: {},
@@ -68,6 +68,21 @@ describe('outlineStyle', () => {
           paint: { 'line-color': '#fff', 'line-width': 8, 'line-gap-width': 2 },
         },
         { id: 'buildings3d', type: 'fill-extrusion', source: 's', 'source-layer': 'building' },
+        {
+          id: 'label',
+          type: 'symbol',
+          source: 's',
+          'source-layer': 'place',
+          layout: { 'text-field': '{name}', 'icon-image': 'dot' },
+          paint: { 'text-color': '#c00' },
+        },
+        {
+          id: 'icons',
+          type: 'symbol',
+          source: 's',
+          'source-layer': 'poi',
+          layout: { 'icon-image': 'x' },
+        },
       ],
     } as unknown as StyleSpecification;
     const out = outlineStyle(style);
@@ -76,15 +91,21 @@ describe('outlineStyle', () => {
       ['water', 'line'],
       ['park', 'line'],
       ['road', 'line'],
+      ['label', 'symbol'],
     ]);
+    expect(out.layers[4]).toMatchObject({
+      layout: { 'text-field': '{name}' },
+      paint: { 'text-color': '#000000' },
+    });
+    expect(out.layers[4]?.layout).not.toHaveProperty('icon-image');
     expect(out.layers.some((l) => l.type === 'fill')).toBe(false);
     expect(out.layers[1]).toMatchObject({
       filter: ['==', 'x', 1],
       'source-layer': 'water',
-      paint: { 'line-width': 1, 'line-color': '#5b8db8' },
+      paint: { 'line-width': 1, 'line-color': '#000000' },
     });
     expect(out.layers[3]).toEqual(
-      expect.objectContaining({ paint: { 'line-color': '#8c8c8c', 'line-width': 1 } }),
+      expect.objectContaining({ paint: { 'line-color': '#000000', 'line-width': 1 } }),
     );
   });
 });

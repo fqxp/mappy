@@ -71,7 +71,7 @@ export const renderers: Renderer[] = [
     label: { key: 'outlines' },
     load: ofmOutlines,
     credit: OFM_CREDIT,
-    preview: ['#ffffff', '#ffffff', '#ffffff', '#8c8c8c'],
+    preview: ['#ffffff', '#ffffff', '#ffffff', '#000000'],
   },
   ...(
     [
@@ -159,20 +159,15 @@ export function calmStyle(style: StyleSpecification): StyleSpecification {
   return { ...style, name: 'Print calm', layers };
 }
 
-const OUTLINE_COLOR = '#8c8c8c';
-const WATER_OUTLINE_COLOR = '#5b8db8';
+const OUTLINE_COLOR = '#000000';
 /** The thinnest line: 1 CSS px, i.e. 1 px on screen and 1/96 in in print. */
 const OUTLINE_WIDTH = 1;
 
 /**
- * A line drawing: areas become their outlines, every line is drawn 1 px wide, on white.
- * Labels stay as in the calm style.
+ * A black-and-white line drawing: areas become their outlines, every line is drawn 1 px wide
+ * in black on white, labels are black with a white halo. Icons are dropped (they are coloured).
  */
 export function outlineStyle(style: StyleSpecification): StyleSpecification {
-  const colorFor = (l: { 'source-layer'?: string; id: string }) =>
-    l['source-layer'] === 'water' || l['source-layer'] === 'waterway' || /water/.test(l.id)
-      ? WATER_OUTLINE_COLOR
-      : OUTLINE_COLOR;
   const layers = style.layers.flatMap((l): StyleSpecification['layers'] => {
     if (l.type === 'background') {
       return [{ ...l, paint: { 'background-color': '#ffffff' } }];
@@ -185,7 +180,7 @@ export function outlineStyle(style: StyleSpecification): StyleSpecification {
           ...rest,
           ...(layout?.visibility ? { layout: { visibility: layout.visibility } } : {}),
           type: 'line',
-          paint: { 'line-color': colorFor(l), 'line-width': OUTLINE_WIDTH },
+          paint: { 'line-color': OUTLINE_COLOR, 'line-width': OUTLINE_WIDTH },
         } as StyleSpecification['layers'][number],
       ];
     }
@@ -195,7 +190,7 @@ export function outlineStyle(style: StyleSpecification): StyleSpecification {
         {
           ...l,
           paint: {
-            'line-color': colorFor(l),
+            'line-color': OUTLINE_COLOR,
             'line-width': OUTLINE_WIDTH,
             ...(dash ? { 'line-dasharray': dash } : {}),
           },
@@ -203,6 +198,17 @@ export function outlineStyle(style: StyleSpecification): StyleSpecification {
       ];
     }
     if (l.type === 'fill-extrusion' || l.type === 'hillshade' || l.type === 'raster') return [];
+    if (l.type === 'symbol') {
+      if (l.layout?.['text-field'] === undefined) return [];
+      const { 'icon-image': _, ...layout } = l.layout ?? {};
+      return [
+        {
+          ...l,
+          layout,
+          paint: { 'text-color': '#000000', 'text-halo-color': '#ffffff', 'text-halo-width': 1.2 },
+        },
+      ];
+    }
     return [l];
   });
   return { ...style, name: 'Outlines', layers };
