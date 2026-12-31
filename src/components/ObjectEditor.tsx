@@ -1,7 +1,7 @@
 import { type PointerEvent, type ReactNode, useEffect, useId, useRef } from 'react';
 import { format, useT } from '../i18n';
 import { symbolPath } from '../objects/draw';
-import { FONTS, type FontName, type MapObject, PALETTE, SYMBOLS } from '../objects/model';
+import { FONTS, type FontName, type MapObject, PALETTE, SYMBOLS, shownAs } from '../objects/model';
 import { useProject } from '../state/project';
 import { useUi } from '../state/ui';
 import { CloseIcon, GripIcon, TrashIcon } from './icons';
@@ -31,6 +31,7 @@ function EditorDialog({ obj, x, y }: { obj: MapObject; x: number; y: number }) {
   const s = obj.style;
   const l = obj.label;
   const id = obj.id;
+  const shown = shownAs(obj);
 
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
@@ -113,7 +114,24 @@ function EditorDialog({ obj, x, y }: { obj: MapObject; x: number; y: number }) {
       </div>
 
       <div className="editor-body">
-        {obj.kind === 'area' && (
+        {(obj.kind === 'area' || obj.kind === 'line') && (
+          <div className="stack-6">
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={!!obj.asPoint}
+                aria-describedby={`${titleId}-as-point`}
+                onChange={(ev) => updateObject(id, { asPoint: ev.target.checked })}
+              />
+              <span>{e.asPoint}</span>
+            </label>
+            <p id={`${titleId}-as-point`} className="muted tiny-left hint">
+              {e.asPointHint}
+            </p>
+          </div>
+        )}
+
+        {shown === 'area' && (
           <Section title={e.fill}>
             <Swatches value={s.fill} onPick={(c) => updateStyle(id, { fill: c })} />
             <Range
@@ -125,7 +143,7 @@ function EditorDialog({ obj, x, y }: { obj: MapObject; x: number; y: number }) {
           </Section>
         )}
 
-        {(obj.kind === 'area' || obj.kind === 'line') && (
+        {(shown === 'area' || shown === 'line') && (
           <Section title={obj.kind === 'area' ? e.border : e.line}>
             <Swatches value={s.stroke} onPick={(c) => updateStyle(id, { stroke: c })} />
             <Range
@@ -154,7 +172,7 @@ function EditorDialog({ obj, x, y }: { obj: MapObject; x: number; y: number }) {
           </Section>
         )}
 
-        {obj.kind === 'point' && (
+        {shown === 'point' && (
           <Section title={e.symbol}>
             <div className="symbol-row">
               {SYMBOLS.map((sym) => (

@@ -1,6 +1,6 @@
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
-import type { MapObject } from '../objects/model';
+import { type MapObject, shownAs } from '../objects/model';
 
 export const OBJECT_SOURCE = 'mappy-objects';
 export const FILL_LAYER = 'mappy-fill';
@@ -22,7 +22,8 @@ export function objectFeatures(
 ): FeatureCollection {
   const features: Feature[] = [];
   for (const o of objects) {
-    if (o.kind !== 'area' && o.kind !== 'line') continue;
+    const kind = shownAs(o);
+    if (kind !== 'area' && kind !== 'line') continue;
     const geometry = geometryOf(o.id);
     if (!geometry || geometry.type === 'Point' || geometry.type === 'MultiPoint') continue;
     const s = o.style;
@@ -154,7 +155,10 @@ export function hoverFeatures(
     | null,
 ): FeatureCollection {
   if (!hover) return { type: 'FeatureCollection', features: [] };
-  if (hover.mode === 'object' && (hover.object.kind === 'point' || hover.object.kind === 'label')) {
+  if (
+    hover.mode === 'object' &&
+    (shownAs(hover.object) === 'point' || hover.object.kind === 'label')
+  ) {
     return { type: 'FeatureCollection', features: [] }; // drawn on the canvas
   }
   const properties =

@@ -1,10 +1,11 @@
 import { useT } from '../i18n';
 import { useSettings } from '../state/settings';
 import { useEffectiveTheme } from '../state/theme';
-import { LogoIcon, MoonIcon, SunIcon } from './icons';
+import { FolderIcon, LogoIcon, MoonIcon, SunIcon } from './icons';
 import { MoreMenu } from './MoreMenu';
+import { ProjectName } from './ProjectName';
 
-export function Header({ onAbout }: { onAbout: () => void }) {
+export function Header({ onAbout, onProjects }: { onAbout: () => void; onProjects: () => void }) {
   const { t } = useT();
   const theme = useEffectiveTheme();
   const setTheme = useSettings((s) => s.setTheme);
@@ -13,8 +14,19 @@ export function Header({ onAbout }: { onAbout: () => void }) {
   return (
     <header className="header">
       <LogoIcon size={24} className="accent" />
-      <span className="wordmark">Mappy</span>
+      <span className="wordmark desktop-only">Mappy</span>
+      <span className="header-sep desktop-only" aria-hidden="true" />
+      <ProjectName />
       <div className="spacer" />
+      <button
+        type="button"
+        className="header-button"
+        onClick={onProjects}
+        aria-label={t.projects.button}
+      >
+        <FolderIcon />
+        <span className="desktop-only">{t.projects.button}</span>
+      </button>
       <button
         type="button"
         className="icon-button bordered"

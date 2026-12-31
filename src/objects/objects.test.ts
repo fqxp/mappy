@@ -4,6 +4,7 @@ import { hoverFeatures, objectFeatures, PREVIEW_COLOR } from '../map/objectLayer
 import { initialProjectState, useProject, visibleObjects } from '../state/project';
 import { objectFromPlace } from './actions';
 import { anchorOf, bbox, kindOfGeometry } from './geometry';
+import { shownAs } from './model';
 import { createNominatim, parsePlace } from './nominatim';
 
 const square: Geometry = {
@@ -211,5 +212,30 @@ describe('hover features', () => {
       hoverFeatures({ mode: 'object', object: point, geometry: square }).features,
     ).toHaveLength(0);
     expect(hoverFeatures(null).features).toHaveLength(0);
+  });
+});
+
+describe('showing areas as points', () => {
+  const place = {
+    osm: { type: 'W' as const, id: 7 },
+    name: 'Kiosk',
+    displayName: 'Kiosk',
+    category: 'kiosk',
+    geometry: square,
+  };
+
+  it('moves the object from the map layers to the point symbols', () => {
+    const area = objectFromPlace(place, 0);
+    const asPoint = { ...area, asPoint: true };
+    expect(shownAs(area)).toBe('area');
+    expect(shownAs(asPoint)).toBe('point');
+    expect(objectFeatures([asPoint], () => square).features).toHaveLength(0);
+    expect(
+      hoverFeatures({ mode: 'object', object: asPoint, geometry: square }).features,
+    ).toHaveLength(0);
+  });
+
+  it('is only for areas and lines', () => {
+    expect(shownAs({ kind: 'label', asPoint: true })).toBe('label');
   });
 });

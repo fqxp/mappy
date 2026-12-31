@@ -55,6 +55,8 @@ export type MapObject = {
   osm?: OsmRef;
   /** Free labels only: where the label sits. */
   position?: LngLat;
+  /** Areas and lines too small to see: drawn as a point symbol at their centre instead. */
+  asPoint?: boolean;
   style: ObjectStyle;
   label: LabelStyle;
 };
@@ -112,6 +114,11 @@ export function defaultLabel(text: string, kind: ObjectKind, style: ObjectStyle)
     dx: 0,
     dy: 0,
   };
+}
+
+/** How the object is drawn: an area or line switched to "show as point" is drawn as a point. */
+export function shownAs(o: Pick<MapObject, 'kind' | 'asPoint'>): ObjectKind {
+  return o.asPoint && (o.kind === 'area' || o.kind === 'line') ? 'point' : o.kind;
 }
 
 export function osmRefString(ref: OsmRef): string {

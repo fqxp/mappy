@@ -16,11 +16,13 @@ type GeometryStore = {
   byId: Record<string, GeometryEntry>;
   set: (id: string, entry: GeometryEntry) => void;
   remove: (id: string) => void;
+  clear: () => void;
 };
 
 export const useGeometries = create<GeometryStore>()((set) => ({
   byId: {},
   set: (id, entry) => set((s) => ({ byId: { ...s.byId, [id]: entry } })),
+  clear: () => set({ byId: {} }),
   remove: (id) =>
     set((s) => {
       const { [id]: _removed, ...rest } = s.byId;
