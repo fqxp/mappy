@@ -7,7 +7,7 @@ import { findRenderer } from '../map/renderers';
 import { anchorOfObject } from '../objects/actions';
 import { geometryOf } from '../state/geometries';
 import { type Frame, type ProjectState, visibleObjects } from '../state/project';
-import { detailFactor, hairlines, scaleStyle, thinLines } from './detail';
+import { detailFactor, hairlineDevicePx, hairlines, scaleStyle, thinLines } from './detail';
 import {
   type ExportSize,
   exportZoom,
@@ -128,7 +128,10 @@ async function renderRegion(
         style,
         // Also works for styles given by URL; MapLibre fetches those itself.
         transformStyle: (_prev, next) =>
-          hairlines(scaleStyle(job.detail > 0 ? thinLines(next) : next, k), 1 / plan.pixelRatio),
+          hairlines(
+            scaleStyle(job.detail > 0 ? thinLines(next) : next, k),
+            hairlineDevicePx(size.dpi) / plan.pixelRatio,
+          ),
         center: cut.center,
         zoom,
         bearing: cut.bearing,

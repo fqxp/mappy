@@ -128,7 +128,7 @@ function typicalWidth(v: Json): number | undefined {
 
 /**
  * For more detail: every line that isn't a street (borders, rivers, outlines, contours…) becomes
- * a hairline (see `hairlines`). Streets keep their widths. Dashes are measured in
+ * a 0.1 mm hairline (see `hairlines`). Streets keep their widths. Dashes are measured in
  * line widths, so they are stretched to keep their length.
  */
 export function thinLines(style: StyleSpecification): StyleSpecification {
@@ -149,8 +149,14 @@ export function thinLines(style: StyleSpecification): StyleSpecification {
   return { ...style, layers };
 }
 
+/** Hairlines are 0.1 mm on paper: smooth at high dpi, never thinner than one device pixel. */
+export const HAIRLINE_MM = 0.1;
+export function hairlineDevicePx(dpi: number): number {
+  return Math.max(1, (HAIRLINE_MM / 25.4) * dpi);
+}
+
 /**
- * Draws flagged layers exactly `width` render px wide (1 device pixel of the export). Dashes are
+ * Draws flagged layers exactly `width` render px wide (a hairline, see `hairlineDevicePx`). Dashes are
  * measured in line widths, so they are stretched to keep their length on paper.
  */
 export function hairlines(style: StyleSpecification, width: number): StyleSpecification {

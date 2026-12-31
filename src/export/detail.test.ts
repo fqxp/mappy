@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StyleSpecification } from '../map/types';
-import { hairlines, scaleStyle, scaleValue, thinLines } from './detail';
+import { hairlineDevicePx, hairlines, scaleStyle, scaleValue, thinLines } from './detail';
 import { exportSize, planTiles, renderRatio } from './layout';
 
 describe('detail', () => {
@@ -153,5 +153,11 @@ describe('detail', () => {
       paint: { 'line-width': 0.64, 'line-dasharray': [12.5, 6.25] },
     });
     expect(out.layers[1]).toEqual(style.layers[1]);
+  });
+
+  it('makes hairlines 0.1 mm, at least one pixel', () => {
+    expect(hairlineDevicePx(600)).toBeCloseTo(2.36, 2);
+    expect(hairlineDevicePx(1200)).toBeCloseTo(4.72, 2);
+    expect(hairlineDevicePx(150)).toBe(1);
   });
 });

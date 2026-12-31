@@ -160,9 +160,9 @@ export function calmStyle(style: StyleSpecification): StyleSpecification {
 }
 
 const OUTLINE_COLOR = '#000000';
-/** 1 px on screen; exports draw these layers exactly 1 output pixel wide (see `hairlines`). */
+/** 1 px on screen; exports draw these layers as 0.1 mm hairlines (see `hairlines`). */
 const OUTLINE_WIDTH = 1;
-/** Layer metadata flag: draw this line as thin as possible, 1 device pixel. */
+/** Layer metadata flag: draw this line as a hairline. */
 export const HAIRLINE = 'mappy:hairline';
 const hairlineMeta = (m: unknown) => ({ ...(m as object | undefined), [HAIRLINE]: true });
 
