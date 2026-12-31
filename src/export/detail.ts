@@ -31,27 +31,54 @@ const SIZE_PROPS = new Set([
 
 type Json = unknown;
 
+const isZoom = (x: Json) => Array.isArray(x) && x[0] === 'zoom';
+
 /**
- * Multiplies a style value by k. Zoom expressions must stay at the top level of a property, so
- * `interpolate` and `step` get their outputs scaled instead of being wrapped.
+ * Turns a size meant for zoom z into one for the map rendered `shift` levels higher with
+ * k = 2^shift times smaller pixels: the value the style gives at the normal zoom, times k.
+ * Styles grow road widths with zoom; without the shift, more detail meant thicker lines.
+ * Zoom expressions must stay at the top level of a property, so `interpolate` and `step` get
+ * their stops moved and outputs scaled instead of being wrapped.
  */
-export function scaleValue(v: Json, k: number): Json {
+export function scaleValue(v: Json, k: number, shift = Math.log2(k)): Json {
   if (typeof v === 'number') return v * k;
   if (Array.isArray(v)) {
     const [op] = v;
     if (op === 'interpolate' || op === 'interpolate-hcl' || op === 'interpolate-lab') {
-      return v.map((x, i) => (i >= 4 && i % 2 === 0 ? scaleValue(x, k) : x));
+      const byZoom = isZoom(v[2]);
+      return v.map((x, i) => {
+        if (i < 3) return x;
+        if (i % 2 === 1) return byZoom && typeof x === 'number' ? x + shift : x;
+        return scaleValue(x, k, shift);
+      });
     }
     if (op === 'step') {
-      return v.map((x, i) => (i >= 2 && i % 2 === 0 ? scaleValue(x, k) : x));
+      const byZoom = isZoom(v[1]);
+      return v.map((x, i) => {
+        if (i < 2) return x;
+        if (i % 2 === 1) return byZoom && typeof x === 'number' ? x + shift : x;
+        return scaleValue(x, k, shift);
+      });
     }
     if (typeof op === 'string') return ['*', v, k];
     return v;
   }
   if (v && typeof v === 'object' && 'stops' in v) {
-    // Legacy function: { stops: [[input, output], …] }
-    const f = v as { stops: [Json, Json][] };
-    return { ...f, stops: f.stops.map(([input, out]) => [input, scaleValue(out, k)]) };
+    // Legacy function: { stops: [[input, output], …] }; zoom functions have no `property`,
+    // zoom-and-property functions have { zoom, value } inputs.
+    const f = v as { stops: [Json, Json][]; property?: string };
+    const moveInput = (input: Json): Json => {
+      if (!f.property && typeof input === 'number') return input + shift;
+      if (input && typeof input === 'object' && 'zoom' in input) {
+        const zi = input as { zoom: number; value: Json };
+        return { ...zi, zoom: zi.zoom + shift };
+      }
+      return input;
+    };
+    return {
+      ...f,
+      stops: f.stops.map(([input, out]) => [moveInput(input), scaleValue(out, k, shift)]),
+    };
   }
   return v;
 }

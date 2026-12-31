@@ -4,18 +4,29 @@ import { scaleStyle, scaleValue } from './detail';
 import { exportSize, planTiles, renderRatio } from './layout';
 
 describe('detail', () => {
-  it('scales numbers, zoom curves (outputs only) and other expressions', () => {
-    expect(scaleValue(2, 2)).toBe(4);
-    expect(scaleValue(['interpolate', ['exponential', 1.5], ['zoom'], 10, 1, 16, 8], 2)).toEqual([
+  it('takes zoom curves from the normal zoom, then scales them', () => {
+    expect(scaleValue(2, 4)).toBe(8);
+    // Two levels more detail: zoom stops move up by 2, sizes ×4.
+    expect(scaleValue(['interpolate', ['exponential', 1.5], ['zoom'], 10, 1, 16, 8], 4)).toEqual([
       'interpolate',
       ['exponential', 1.5],
       ['zoom'],
-      10,
-      2,
-      16,
-      16,
+      12,
+      4,
+      18,
+      32,
     ]);
-    expect(scaleValue(['step', ['zoom'], 1, 12, 3], 2)).toEqual(['step', ['zoom'], 2, 12, 6]);
+    expect(scaleValue(['step', ['zoom'], 1, 12, 3], 2)).toEqual(['step', ['zoom'], 2, 13, 6]);
+    // Curves over data, not zoom, keep their stops.
+    expect(scaleValue(['interpolate', ['linear'], ['get', 'r'], 1, 1, 5, 5], 2)).toEqual([
+      'interpolate',
+      ['linear'],
+      ['get', 'r'],
+      1,
+      2,
+      5,
+      10,
+    ]);
     expect(scaleValue(['get', 'w'], 2)).toEqual(['*', ['get', 'w'], 2]);
     expect(
       scaleValue(
@@ -31,10 +42,22 @@ describe('detail', () => {
     ).toEqual({
       base: 1.4,
       stops: [
-        [10, 0.5],
-        [16, 2],
+        [9, 0.5],
+        [15, 2],
       ],
     });
+  });
+
+  it('keeps a road exactly as wide in print as at normal detail', () => {
+    const width = ['interpolate', ['exponential', 1.2], ['zoom'], 12, 1, 18, 20];
+    const scaled = scaleValue(width, 4) as number[];
+    // At normal zoom 14 the road is w; at zoom 16 the scaled curve gives 4w render px = w printed.
+    const at = (curve: (number | unknown)[], z: number) => {
+      const [z0, v0, z1, v1] = curve.slice(3, 7) as number[];
+      const t = (1.2 ** (z - (z0 as number)) - 1) / (1.2 ** ((z1 as number) - (z0 as number)) - 1);
+      return (v0 as number) + t * ((v1 as number) - (v0 as number));
+    };
+    expect(at(scaled, 16) / 4).toBeCloseTo(at(width, 14), 9);
   });
 
   it('scales only pixel sizes in a style', () => {
