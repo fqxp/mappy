@@ -105,3 +105,45 @@ export function scaleStyle(style: StyleSpecification, k: number): StyleSpecifica
   }) as StyleSpecification['layers'];
   return { ...style, layers };
 }
+
+/** Source layers with streets, railways and runways: lines that stand for something wide. */
+const STREET_LAYERS = new Set(['transportation', 'aeroway', 'streets', 'Verkehrslinie']);
+
+/** A typical value of a width: the number itself, or the middle output of a zoom curve. */
+function typicalWidth(v: Json): number | undefined {
+  if (typeof v === 'number') return v;
+  if (Array.isArray(v) && (v[0] === 'interpolate' || v[0] === 'step')) {
+    const start = v[0] === 'interpolate' ? 4 : 2;
+    const outs = v.filter((x, i) => i >= start && i % 2 === 0 && typeof x === 'number');
+    return outs[Math.floor(outs.length / 2)] as number | undefined;
+  }
+  if (v && typeof v === 'object' && 'stops' in v) {
+    const outs = (v as { stops: [Json, Json][] }).stops.map(([, o]) => o);
+    const mid = outs[Math.floor(outs.length / 2)];
+    return typeof mid === 'number' ? mid : undefined;
+  }
+  return undefined;
+}
+
+/**
+ * For more detail: every line that isn't a street (borders, rivers, outlines, contours…) is drawn
+ * at the thinnest width, 1 px at print size. Streets keep their widths. Dashes are measured in
+ * line widths, so they are stretched to keep their length.
+ */
+export function thinLines(style: StyleSpecification): StyleSpecification {
+  const layers = style.layers.map((l) => {
+    if (l.type !== 'line') return l;
+    if ('source-layer' in l && STREET_LAYERS.has(l['source-layer'] as string)) return l;
+    const paint = { ...(l.paint as Record<string, Json> | undefined) };
+    const width = typicalWidth(paint['line-width'] ?? 1) ?? 1;
+    const dash = paint['line-dasharray'];
+    if (Array.isArray(dash) && dash.every((d) => typeof d === 'number') && width > 1) {
+      paint['line-dasharray'] = dash.map((d) => (d as number) * width);
+    }
+    paint['line-width'] = 1;
+    delete paint['line-gap-width'];
+    delete paint['line-blur'];
+    return { ...l, paint };
+  }) as StyleSpecification['layers'];
+  return { ...style, layers };
+}

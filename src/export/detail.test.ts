@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StyleSpecification } from '../map/types';
-import { scaleStyle, scaleValue } from './detail';
+import { scaleStyle, scaleValue, thinLines } from './detail';
 import { exportSize, planTiles, renderRatio } from './layout';
 
 describe('detail', () => {
@@ -99,5 +99,36 @@ describe('detail', () => {
     expect(part.rows).toHaveLength(1);
     expect(part.rows[0]).toMatchObject({ y: 1000, height: 200 });
     expect(part.rows[0]?.tiles[0]).toMatchObject({ x: 1000 });
+  });
+
+  it('draws non-street lines 1 px wide for more detail, streets as before', () => {
+    const style = {
+      version: 8,
+      sources: {},
+      layers: [
+        {
+          id: 'road',
+          type: 'line',
+          source: 's',
+          'source-layer': 'transportation',
+          paint: { 'line-width': 6, 'line-gap-width': 2 },
+        },
+        {
+          id: 'border',
+          type: 'line',
+          source: 's',
+          'source-layer': 'boundary',
+          paint: {
+            'line-width': ['interpolate', ['linear'], ['zoom'], 4, 1, 10, 3, 14, 5],
+            'line-dasharray': [2, 1],
+          },
+        },
+        { id: 'water', type: 'fill', source: 's', 'source-layer': 'water' },
+      ],
+    } as unknown as StyleSpecification;
+    const out = thinLines(style);
+    expect(out.layers[0]).toEqual(style.layers[0]);
+    expect(out.layers[1]).toMatchObject({ paint: { 'line-width': 1, 'line-dasharray': [6, 3] } });
+    expect(out.layers[2]).toEqual(style.layers[2]);
   });
 });

@@ -7,7 +7,7 @@ import { findRenderer } from '../map/renderers';
 import { anchorOfObject } from '../objects/actions';
 import { geometryOf } from '../state/geometries';
 import { type Frame, type ProjectState, visibleObjects } from '../state/project';
-import { detailFactor, scaleStyle } from './detail';
+import { detailFactor, scaleStyle, thinLines } from './detail';
 import {
   type ExportSize,
   exportZoom,
@@ -127,7 +127,7 @@ async function renderRegion(
         container,
         style,
         // Also works for styles given by URL; MapLibre fetches those itself.
-        transformStyle: (_prev, next) => scaleStyle(next, k),
+        transformStyle: (_prev, next) => scaleStyle(job.detail > 0 ? thinLines(next) : next, k),
         center: cut.center,
         zoom,
         bearing: cut.bearing,
