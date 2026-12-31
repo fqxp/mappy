@@ -34,6 +34,12 @@ const ofmCalm = async (): Promise<StyleSpecification> => {
   return calmStyle((await res.json()) as StyleSpecification);
 };
 
+const ofmOutlines = async (): Promise<StyleSpecification> => {
+  const res = await fetch('https://tiles.openfreemap.org/styles/positron');
+  if (!res.ok) throw new Error(`Style request failed: ${res.status}`);
+  return outlineStyle(calmStyle((await res.json()) as StyleSpecification));
+};
+
 const versatiles = (theme: string) => async (lang: string) => {
   const { osm, inlineSources } = await import('@versatiles/style');
   // In the browser, `base` defaults to the page origin; tiles, fonts and sprites live on the tile server.
@@ -58,6 +64,14 @@ export const renderers: Renderer[] = [
     load: ofmCalm,
     credit: OFM_CREDIT,
     preview: ['#ececea', '#d6e1ea', '#e4eadd', '#d9d9d5'],
+  },
+  {
+    id: 'outlines',
+    group: 'own',
+    label: { key: 'outlines' },
+    load: ofmOutlines,
+    credit: OFM_CREDIT,
+    preview: ['#ffffff', '#ffffff', '#ffffff', '#000000'],
   },
   ...(
     [
@@ -143,4 +157,64 @@ export function calmStyle(style: StyleSpecification): StyleSpecification {
       };
     });
   return { ...style, name: 'Print calm', layers };
+}
+
+const OUTLINE_COLOR = '#000000';
+/** 1 px on screen; exports draw these layers as 0.1 mm hairlines (see `hairlines`). */
+const OUTLINE_WIDTH = 1;
+/** Layer metadata flag: draw this line as a hairline. */
+export const HAIRLINE = 'mappy:hairline';
+const hairlineMeta = (m: unknown) => ({ ...(m as object | undefined), [HAIRLINE]: true });
+
+/**
+ * A black-and-white line drawing: areas become their outlines, every line is drawn 1 px wide
+ * in black on white, labels are black with a white halo. Icons are dropped (they are coloured).
+ */
+export function outlineStyle(style: StyleSpecification): StyleSpecification {
+  const layers = style.layers.flatMap((l): StyleSpecification['layers'] => {
+    if (l.type === 'background') {
+      return [{ ...l, paint: { 'background-color': '#ffffff' } }];
+    }
+    if (l.type === 'fill') {
+      // Fill layout properties (fill-sort-key) are invalid on lines; keep only the visibility.
+      const { paint: _, type: __, layout, ...rest } = l;
+      return [
+        {
+          ...rest,
+          ...(layout?.visibility ? { layout: { visibility: layout.visibility } } : {}),
+          type: 'line',
+          metadata: hairlineMeta(l.metadata),
+          paint: { 'line-color': OUTLINE_COLOR, 'line-width': OUTLINE_WIDTH },
+        } as StyleSpecification['layers'][number],
+      ];
+    }
+    if (l.type === 'line') {
+      const dash = l.paint?.['line-dasharray'];
+      return [
+        {
+          ...l,
+          metadata: hairlineMeta(l.metadata),
+          paint: {
+            'line-color': OUTLINE_COLOR,
+            'line-width': OUTLINE_WIDTH,
+            ...(dash ? { 'line-dasharray': dash } : {}),
+          },
+        },
+      ];
+    }
+    if (l.type === 'fill-extrusion' || l.type === 'hillshade' || l.type === 'raster') return [];
+    if (l.type === 'symbol') {
+      if (l.layout?.['text-field'] === undefined) return [];
+      const { 'icon-image': _, ...layout } = l.layout ?? {};
+      return [
+        {
+          ...l,
+          layout,
+          paint: { 'text-color': '#000000', 'text-halo-color': '#ffffff', 'text-halo-width': 1.2 },
+        },
+      ];
+    }
+    return [l];
+  });
+  return { ...style, name: 'Outlines', layers };
 }

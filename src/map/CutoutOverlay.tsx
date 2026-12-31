@@ -1,6 +1,7 @@
 import type { Map as MlMap } from 'maplibre-gl';
 import { type PointerEvent, useRef } from 'react';
 import { ArrowIcon, MoveIcon } from '../components/icons';
+import { NORTH_ARROW_PATH } from '../export/overlay';
 import { useT } from '../i18n';
 import { currentFrame, useCurrentFrame, useProject } from '../state/project';
 import { useUi } from '../state/ui';
@@ -15,7 +16,6 @@ import {
   screenRect,
   visibility,
 } from './cutout';
-import { findRenderer } from './renderers';
 
 type Drag =
   { mode: 'move'; last: Point } | { mode: 'resize'; sx: 1 | -1; sy: 1 | -1; fixed: Point };
@@ -32,9 +32,7 @@ export function CutoutOverlay({ map }: { map: MlMap }) {
   const { t, lang } = useT();
   const cam = useMapCamera(map);
   const frame = useCurrentFrame();
-  const credit = useProject((s) => s.credit);
   const windRose = useProject((s) => s.windRose);
-  const renderer = useProject((s) => findRenderer(s.renderer));
   const setCut = useProject((s) => s.setCut);
   const setRatio = useProject((s) => s.setRatio);
   const drag = useRef<Drag | null>(null);
@@ -129,7 +127,6 @@ export function CutoutOverlay({ map }: { map: MlMap }) {
           <span className="cutout-chip numeric">{ratioText} : 1</span>
         </div>
 
-        {credit && <div className="cutout-credit">{renderer.credit}</div>}
         {windRose && <WindRose bearing={frame.cut.bearing} />}
 
         {CORNERS.map(({ sx, sy, cls }) => (
@@ -207,7 +204,7 @@ export function WindRose({ bearing }: { bearing: number }) {
     <svg className="wind-rose" viewBox="-20 -26 40 52" aria-hidden="true">
       <g transform={`rotate(${-bearing})`}>
         <path
-          d="M0 -12 L7 12 L0 7 L-7 12 Z"
+          d={NORTH_ARROW_PATH}
           fill="#1b1f24"
           stroke="#ffffff"
           strokeWidth="1.5"

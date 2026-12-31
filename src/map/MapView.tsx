@@ -1,6 +1,6 @@
-import { Map as MlMap, setWorkerUrl } from 'maplibre-gl';
+import { Map as MlMap } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import './maplibreSetup';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FramesStrip } from '../components/FramesStrip';
 import { useT } from '../i18n';
@@ -15,10 +15,6 @@ import { ObjectLayer } from './ObjectLayer';
 import { findRenderer } from './renderers';
 
 type Status = 'loading' | 'ready' | 'error' | 'unsupported';
-
-// MapLibre looks for its worker next to its own module file. Vite moves that module (dev
-// pre-bundling, production chunks), so the worker is bundled separately and its URL set here.
-setWorkerUrl(workerUrl);
 
 const EMPTY_STYLE = { version: 8 as const, sources: {}, layers: [] };
 
@@ -136,6 +132,8 @@ export default function MapView() {
         </>
       )}
       <FramesStrip />
+      {/* Required by the map data licenses; on screen always, in exports as chosen. */}
+      <div className="map-credit">{renderer.credit}</div>
       {status === 'loading' && (
         <div className="map-status" role="status">
           {t.mapLoading}

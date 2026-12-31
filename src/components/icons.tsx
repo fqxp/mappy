@@ -236,3 +236,9 @@ export const CloseIcon = (p: IconProps) => (
     <path d="M18 6L6 18M6 6l12 12" />
   </Icon>
 );
+
+export const ExportIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 4v11M7 10l5 5 5-5M5 19h14" />
+  </Icon>
+);

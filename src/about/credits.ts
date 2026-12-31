@@ -16,7 +16,6 @@ export const credits: CreditGroup[] = [
       { name: 'Zustand', role: 'zustand', license: 'MIT' },
       { name: 'Zod', role: 'zod', license: 'MIT' },
       { name: '@versatiles/style', role: 'versatiles', license: 'MIT' },
-      { name: 'fflate', role: 'fflate', license: 'MIT' },
       { name: 'Inter', role: 'inter', license: 'OFL-1.1' },
     ],
   },
