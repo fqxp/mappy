@@ -16,7 +16,7 @@ import { Dialog } from './Dialog';
 /** Beyond this, warn: slow, and phones may run out of memory. */
 const LARGE_MP = 60;
 /** Beyond this, refuse. */
-const MAX_MP = 250;
+const MAX_MP = 300; // A3 at 1200 dpi is ~278 MP
 
 const DECIMALS: Record<Unit, number> = { mm: 0, in: 2, px: 0 };
 

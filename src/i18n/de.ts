@@ -236,6 +236,7 @@ export const de: Messages = {
     printDpi: {
       300: '300 dpi (niedrige Auflösung, kleinere Datei)',
       600: '600 dpi (höhere Auflösung, größere Datei)',
+      1200: '1200 dpi (sehr hohe Auflösung, sehr große Datei, langsam)',
     },
     large: 'Ein großer Export: Er kann eine Weile dauern und auf Handys fehlschlagen.',
     tooLarge: 'Zu groß zum Exportieren (mehr als {max} Megapixel). Wähle eine kleinere Größe.',

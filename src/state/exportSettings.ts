@@ -8,7 +8,7 @@ export const EXPORT_KEY = 'mappy:export';
 
 const schema = z.object({
   target: z.enum(TARGETS).catch('a4l'),
-  printDpi: z.union([z.literal(300), z.literal(600)]).catch(300),
+  printDpi: z.union([z.literal(300), z.literal(600), z.literal(1200)]).catch(300),
   width: z.number().positive().catch(180),
   unit: z.enum(['mm', 'in', 'px']).catch('mm'),
   dpi: z.number().int().min(10).max(2400).catch(300),

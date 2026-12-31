@@ -106,3 +106,15 @@ describe('tiles', () => {
     for (const r of plan.rows) expect(size.width * r.height).toBeLessThanOrEqual(16_000_000);
   });
 });
+
+describe('1200 dpi', () => {
+  it('makes A3 about 278 MP, in strips small enough for phones', () => {
+    const choice = { target: 'a3p', printDpi: 1200, width: 0, unit: 'mm', dpi: 0 } as const;
+    const tall: Cutout = { center: [13.4, 52.5], w: 297, h: 420, bearing: 0 };
+    const size = sizeFor(tall, choice);
+    expect(size).toMatchObject({ width: 14031, height: 19842 });
+    const plan = planTiles(size);
+    for (const r of plan.rows) expect(size.width * r.height).toBeLessThanOrEqual(16_000_000);
+    expect(Number.isInteger(plan.tileW)).toBe(true);
+  });
+});

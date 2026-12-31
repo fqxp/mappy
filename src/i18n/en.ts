@@ -225,6 +225,7 @@ export const en = {
     printDpi: {
       300: '300 dpi (lower resolution, smaller file)',
       600: '600 dpi (higher resolution, larger file)',
+      1200: '1200 dpi (very high resolution, very large file, slow)',
     },
     large: 'A large export: it can take a while and may fail on phones.',
     tooLarge: 'Too large to export (more than {max} megapixels). Choose a smaller size.',

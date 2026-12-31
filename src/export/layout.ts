@@ -11,7 +11,7 @@ export const MM_PER_INCH = 25.4;
 
 export type Unit = 'mm' | 'in' | 'px';
 
-export const PRINT_DPIS = [300, 600] as const;
+export const PRINT_DPIS = [300, 600, 1200] as const;
 export type PrintDpi = (typeof PRINT_DPIS)[number];
 /** Presentations: a fixed, common screen density, so lines and labels look as on screen. */
 export const SCREEN_DPI = 150;
