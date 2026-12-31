@@ -1,14 +1,12 @@
 import type { Frame, ProjectState } from '../state/project';
-import { exportSize, type Unit } from './layout';
+import { type SizeChoice, sizeFor } from './layout';
 import { renderFrame } from './render';
 import { zipStore } from './zip';
 
 export type ExportRequest = {
   project: ProjectState;
   frames: { frame: Frame; name: string }[];
-  width: number;
-  unit: Unit;
-  dpi: number;
+  size: SizeChoice;
   lang: string;
   /** Base of the file name, e.g. the project name. */
   baseName: string;
@@ -35,7 +33,7 @@ export async function exportFrames(req: ExportRequest): Promise<{ blob: Blob; fi
     const blob = await renderFrame({
       project: req.project,
       frame,
-      size: exportSize(frame.cut, req.width, req.unit, req.dpi),
+      size: sizeFor(frame.cut, req.size),
       lang: req.lang,
       signal: req.signal,
       onProgress: (share) => req.onProgress?.((i + share) / req.frames.length, i),

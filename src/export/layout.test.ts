@@ -3,11 +3,11 @@ import type { Cutout } from '../map/cutout';
 import {
   exportSize,
   exportZoom,
-  fitToPaper,
   fromWorld,
   imageProjector,
   imageUnprojector,
   planTiles,
+  sizeFor,
   toWorld,
 } from './layout';
 
@@ -25,11 +25,23 @@ describe('export size', () => {
     expect(exportSize(cut, 1920, 'px', 600)).toMatchObject({ width: 1920, height: 960 });
   });
 
-  it('fits a cutout on paper, turning it when that is larger', () => {
-    // 2:1 on A4 (210 × 297, 10 mm margin): landscape 277 wide fits 190 × 2 = 380 → 277.
-    expect(fitToPaper(2, 'a4')).toBeCloseTo(277);
-    // 1:2 on A4: portrait, width limited by height 277 / 2.
-    expect(fitToPaper(0.5, 'a4')).toBeCloseTo(138.5);
+  it('fits the cutout into the paper without margins', () => {
+    // 2:1 on A4 landscape (297 × 210 mm) at 300 dpi: full width, 3508 × 1754 px.
+    const choice = { target: 'a4l', printDpi: 300, width: 0, unit: 'mm', dpi: 0 } as const;
+    expect(sizeFor(cut, choice)).toMatchObject({ width: 3508, height: 1754, dpi: 300 });
+    // 2:1 on A4 portrait: width limited to the paper width, 2480 × 1240.
+    expect(sizeFor(cut, { ...choice, target: 'a4p' })).toMatchObject({ width: 2480, height: 1240 });
+    // A tall cutout on landscape paper is limited by the height.
+    const tall = { ...cut, w: 0.0005, h: 0.001 };
+    expect(sizeFor(tall, { ...choice, printDpi: 600 })).toMatchObject({
+      width: 2480,
+      height: 4960,
+    });
+  });
+
+  it('fits presentations into 1920 × 1080', () => {
+    const choice = { target: 'presentation', printDpi: 300, width: 0, unit: 'mm', dpi: 0 } as const;
+    expect(sizeFor(cut, choice)).toMatchObject({ width: 1920, height: 960, dpi: 150 });
   });
 
   it('keeps lines at their printed size: zoom follows the CSS width, not the dpi', () => {

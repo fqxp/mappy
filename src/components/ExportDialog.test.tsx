@@ -26,48 +26,54 @@ function setup(frames = 1) {
   });
 }
 
+const target = () => screen.getByRole('combobox', { name: 'Export for' });
+
 describe('Export dialog', () => {
   beforeEach(() => {
     useExportSettings.setState({
+      target: 'a4l',
+      printDpi: 300,
       width: 254,
       unit: 'mm',
       dpi: 300,
-      customDpi: false,
       allFrames: false,
     });
     exportFrames.mockClear();
     downloadBlob.mockClear();
   });
 
-  it('shows the pixel size from width, dpi and the cutout shape', async () => {
+  it('shows size, resolution and megapixels for a print target', async () => {
     setup();
     const user = userEvent.setup();
     render(<ExportDialog onClose={() => {}} />);
-    expect(screen.getByText(/3000 × 1500 px/)).toBeInTheDocument();
-    await user.click(screen.getByRole('radio', { name: '600' }));
-    expect(screen.getByText(/6000 × 3000 px/)).toBeInTheDocument();
-    await user.click(screen.getByRole('radio', { name: 'Screen (150)' }));
-    expect(screen.getByText(/1500 × 750 px/)).toBeInTheDocument();
+    expect(screen.getByText('297 × 149 mm (3508 × 1754 px)')).toBeInTheDocument();
+    expect(screen.getByText('300 dpi')).toBeInTheDocument();
+    expect(screen.getByText('6.2 MP')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: /600 dpi/ }));
+    expect(screen.getByText('297 × 149 mm (7016 × 3508 px)')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Width' })).not.toBeInTheDocument();
   });
 
-  it('converts the width when the unit changes and fits paper', async () => {
+  it('has a fixed presentation size without dpi choice', async () => {
     setup();
     const user = userEvent.setup();
     render(<ExportDialog onClose={() => {}} />);
+    await user.selectOptions(target(), 'presentation');
+    expect(screen.getByText('1920 × 960 px')).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /dpi/ })).not.toBeInTheDocument();
+  });
+
+  it('asks for width and dpi only for a custom size', async () => {
+    setup();
+    const user = userEvent.setup();
+    render(<ExportDialog onClose={() => {}} />);
+    await user.selectOptions(target(), 'custom');
+    expect(screen.getByText('254 × 127 mm (3000 × 1500 px)')).toBeInTheDocument();
     await user.selectOptions(screen.getByRole('combobox', { name: 'Unit' }), 'in');
     expect(screen.getByRole('textbox', { name: 'Width' })).toHaveValue('10');
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Unit' }), 'mm');
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Fit to paper…' }), 'a4');
-    expect(screen.getByRole('textbox', { name: 'Width' })).toHaveValue('277');
-  });
-
-  it('refuses sizes that are too large', async () => {
-    setup();
-    const user = userEvent.setup();
-    render(<ExportDialog onClose={() => {}} />);
     const width = screen.getByRole('textbox', { name: 'Width' });
     await user.clear(width);
-    await user.type(width, '2000');
+    await user.type(width, '100');
     expect(screen.getByRole('alert')).toHaveTextContent('Too large');
     expect(screen.getByRole('button', { name: 'Export PNG' })).toBeDisabled();
   });
@@ -79,8 +85,11 @@ describe('Export dialog', () => {
     await user.click(screen.getByRole('radio', { name: 'All 3 frames (ZIP of PNGs)' }));
     await user.click(screen.getByRole('button', { name: 'Export ZIP' }));
     await vi.waitFor(() => expect(downloadBlob).toHaveBeenCalled());
-    const req = exportFrames.mock.calls[0]?.[0] as { frames: unknown[]; dpi: number };
+    const req = exportFrames.mock.calls[0]?.[0] as {
+      frames: unknown[];
+      size: { target: string; printDpi: number };
+    };
     expect(req.frames).toHaveLength(3);
-    expect(req.dpi).toBe(300);
+    expect(req.size).toMatchObject({ target: 'a4l', printDpi: 300 });
   });
 });

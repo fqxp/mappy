@@ -11,18 +11,38 @@ export const MM_PER_INCH = 25.4;
 
 export type Unit = 'mm' | 'in' | 'px';
 
-export const DPI_PRESETS = [600, 300, 150] as const;
-/** "Screen" means a fixed, common value, not this device's pixel density. */
+export const PRINT_DPIS = [300, 600] as const;
+export type PrintDpi = (typeof PRINT_DPIS)[number];
+/** Presentations: a fixed, common screen density, so lines and labels look as on screen. */
 export const SCREEN_DPI = 150;
 
-export type Paper = 'a5' | 'a4' | 'a3' | 'letter';
-export const PAPERS: Record<Paper, [number, number]> = {
-  a5: [148, 210],
-  a4: [210, 297],
-  a3: [297, 420],
-  letter: [215.9, 279.4],
+/** What the export is for. Print sizes and the presentation fit the map into their box. */
+export const TARGETS = [
+  'a5p',
+  'a5l',
+  'a4p',
+  'a4l',
+  'a3p',
+  'a3l',
+  'presentation',
+  'custom',
+] as const;
+export type Target = (typeof TARGETS)[number];
+
+/** Paper sizes in mm (width × height). */
+export const PAPER_MM: Record<Exclude<Target, 'presentation' | 'custom'>, [number, number]> = {
+  a5p: [148, 210],
+  a5l: [210, 148],
+  a4p: [210, 297],
+  a4l: [297, 210],
+  a3p: [297, 420],
+  a3l: [420, 297],
 };
-export const PAPER_MARGIN_MM = 10;
+export const PRESENTATION_PX: [number, number] = [1920, 1080];
+
+export function isPrint(t: Target): t is keyof typeof PAPER_MM {
+  return t in PAPER_MM;
+}
 
 export type ExportSize = {
   /** Output size in device pixels. */
@@ -53,13 +73,35 @@ export function exportSize(cut: Cutout, width: number, unit: Unit, dpi: number):
   return { width: w, height: h, dpi: d, pixelRatio: d / CSS_DPI };
 }
 
-/** The largest width (mm) at which a cutout of ratio w/h fits on the paper inside the margins. */
-export function fitToPaper(ratio: number, paper: Paper, margin = PAPER_MARGIN_MM): number {
-  const [a, b] = PAPERS[paper];
-  const best = (pw: number, ph: number) => Math.min(pw, ph * ratio);
-  const w = a - 2 * margin;
-  const h = b - 2 * margin;
-  return Math.max(best(w, h), best(h, w));
+/** The largest export of the cutout's shape that fits into `maxW` × `maxH` device px. */
+export function fitSize(cut: Cutout, maxW: number, maxH: number, dpi: number): ExportSize {
+  const r = cut.w / cut.h;
+  const d = Math.max(1, Math.round(dpi));
+  let w = Math.max(1, Math.floor(Math.min(maxW, maxH * r)));
+  let h = Math.max(1, Math.round(w / r));
+  if (h > maxH) {
+    h = Math.floor(maxH);
+    w = Math.max(1, Math.round(h * r));
+  }
+  return { width: w, height: h, dpi: d, pixelRatio: d / CSS_DPI };
+}
+
+export type SizeChoice = {
+  target: Target;
+  printDpi: PrintDpi;
+  /** Custom size only. */
+  width: number;
+  unit: Unit;
+  dpi: number;
+};
+
+/** The pixel size of an export of this cutout for the chosen target. */
+export function sizeFor(cut: Cutout, c: SizeChoice): ExportSize {
+  if (c.target === 'custom') return exportSize(cut, c.width, c.unit, c.dpi);
+  if (c.target === 'presentation') return fitSize(cut, ...PRESENTATION_PX, SCREEN_DPI);
+  const [wmm, hmm] = PAPER_MM[c.target];
+  const px = (mm: number) => Math.round((mm / MM_PER_INCH) * c.printDpi);
+  return fitSize(cut, px(wmm), px(hmm), c.printDpi);
 }
 
 /** Zoom at which the cutout is `cssWidth` CSS px wide (512 px world at zoom 0). */

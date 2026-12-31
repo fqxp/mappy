@@ -1,15 +1,17 @@
 import { z } from 'zod';
 import { create } from 'zustand';
+import { TARGETS } from '../export/layout';
 import { safeStorage } from './settings';
 
 /** Export choices, remembered per browser: the next export usually goes to the same printer. */
 export const EXPORT_KEY = 'mappy:export';
 
 const schema = z.object({
+  target: z.enum(TARGETS).catch('a4l'),
+  printDpi: z.union([z.literal(300), z.literal(600)]).catch(300),
   width: z.number().positive().catch(180),
   unit: z.enum(['mm', 'in', 'px']).catch('mm'),
   dpi: z.number().int().min(10).max(2400).catch(300),
-  customDpi: z.boolean().catch(false),
   allFrames: z.boolean().catch(false),
 });
 

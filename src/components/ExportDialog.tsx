@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  DPI_PRESETS,
-  exportSize,
-  fitToPaper,
   fromInches,
-  PAPERS,
-  type Paper,
-  SCREEN_DPI,
+  isPrint,
+  PRINT_DPIS,
+  sizeFor,
+  type Target,
   toInches,
   type Unit,
 } from '../export/layout';
@@ -28,7 +26,7 @@ type Phase =
   | { kind: 'error'; message: string }
   | { kind: 'previewReady'; url: string };
 
-/** Size, resolution and frames for the export; Preview opens a new tab, Export downloads. */
+/** Pick what the export is for; only "custom" asks for size and dpi. */
 export function ExportDialog({ onClose }: { onClose: () => void }) {
   const { t, lang } = useT();
   const e = t.exportDialog;
@@ -41,18 +39,20 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
 
   useEffect(() => () => abort.current?.abort(), []);
 
-  const size = exportSize(frame.cut, settings.width, settings.unit, settings.dpi);
+  const target = settings.target;
+  const size = sizeFor(frame.cut, settings);
   const mp = (size.width * size.height) / 1e6;
   const tooLarge = mp > MAX_MP;
   const busy = phase.kind === 'busy';
   const all = settings.allFrames && frames.length > 1;
   const nf = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
+  const inInches = target === 'custom' && settings.unit === 'in';
   const physical = (px: number) => {
     const inches = px / size.dpi;
-    return settings.unit === 'in'
-      ? `${nf.format(inches)} in`
-      : `${nf.format(Math.round(inches * 25.4))} mm`;
+    return inInches ? nf.format(inches) : nf.format(Math.round(inches * 25.4));
   };
+  const printed = `${physical(size.width)} × ${physical(size.height)} ${inInches ? 'in' : 'mm'}`;
+  const pixels = `${size.width} × ${size.height} px`;
 
   const setWidth = (text: string) => {
     setWidthText(text);
@@ -70,14 +70,6 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
     setWidthText(round(width, unit));
   };
 
-  const setPaper = (paper: Paper) => {
-    const mm = fitToPaper(frame.cut.w / frame.cut.h, paper);
-    const width = fromInches(mm / 25.4, settings.unit, settings.dpi);
-    const w = Math.floor(width * 10 ** DECIMALS[settings.unit]) / 10 ** DECIMALS[settings.unit];
-    settings.set({ width: w });
-    setWidthText(round(w, settings.unit));
-  };
-
   const run = async (preview: boolean) => {
     abort.current?.abort();
     const controller = new AbortController();
@@ -90,12 +82,11 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
     }));
     try {
       const { exportFrames, downloadBlob } = await import('../export/actions');
+      const { target, printDpi, width, unit, dpi } = useExportSettings.getState();
       const { blob, filename } = await exportFrames({
         project,
         frames: list,
-        width: settings.width,
-        unit: settings.unit,
-        dpi: settings.dpi,
+        size: { target, printDpi, width, unit, dpi },
         lang,
         baseName: project.name || t.projects.untitled,
         signal: controller.signal,
@@ -125,87 +116,56 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const dpiChoices: { value: number; label: string }[] = DPI_PRESETS.map((d) => ({
-    value: d,
-    label: d === SCREEN_DPI ? format(e.screen, { dpi: d }) : `${d}`,
-  }));
-  const presetActive = !settings.customDpi && DPI_PRESETS.includes(settings.dpi as never);
-
   return (
     <Dialog title={e.title} onClose={onClose}>
       <fieldset className="export-field" disabled={busy}>
-        <legend className="section-label">{e.size}</legend>
-        <div className="export-row">
-          <label className="export-label" htmlFor="export-width">
-            {e.width}
-          </label>
-          <input
-            id="export-width"
-            className="text-input export-number"
-            inputMode="decimal"
-            value={widthText}
-            onChange={(ev) => setWidth(ev.target.value)}
-            onBlur={() => setWidthText(round(settings.width, settings.unit))}
-          />
-          <select
-            className="export-select"
-            aria-label={e.unit}
-            value={settings.unit}
-            onChange={(ev) => setUnit(ev.target.value as Unit)}
-          >
-            <option value="mm">mm</option>
-            <option value="in">in</option>
-            <option value="px">px</option>
-          </select>
-          <select
-            className="export-select"
-            aria-label={e.paper}
-            value=""
-            onChange={(ev) => ev.target.value && setPaper(ev.target.value as Paper)}
-          >
-            <option value="">{e.paper}</option>
-            {(Object.keys(PAPERS) as Paper[]).map((p) => (
+        <label className="section-label" htmlFor="export-target">
+          {e.target}
+        </label>
+        <select
+          id="export-target"
+          className="export-select full"
+          value={target}
+          onChange={(ev) => settings.set({ target: ev.target.value as Target })}
+        >
+          <optgroup label={e.groupPrint}>
+            {PRINT_TARGETS.map((p) => (
               <option key={p} value={p}>
-                {e.papers[p]}
+                {e.targets[p]}
               </option>
             ))}
-          </select>
-        </div>
-        <p className="muted small no-margin">
-          {format(e.heightFollows, {
-            h: settings.unit === 'px' ? `${size.height} px` : physical(size.height),
-          })}
-        </p>
-      </fieldset>
+          </optgroup>
+          <optgroup label={e.groupScreen}>
+            <option value="presentation">{e.targets.presentation}</option>
+          </optgroup>
+          <optgroup label={e.groupOther}>
+            <option value="custom">{e.targets.custom}</option>
+          </optgroup>
+        </select>
 
-      <fieldset className="export-field" disabled={busy}>
-        <legend className="section-label">{e.resolution}</legend>
-        <div className="seg" role="radiogroup" aria-label={e.resolution}>
-          {dpiChoices.map((c) => (
-            <label key={c.value} className="seg-option">
-              <input
-                type="radio"
-                name="export-dpi-choice"
-                className="visually-hidden"
-                checked={presetActive && settings.dpi === c.value}
-                onChange={() => settings.set({ dpi: c.value, customDpi: false })}
-              />
-              {c.label}
-            </label>
-          ))}
-          <label className="seg-option">
-            <input
-              type="radio"
-              name="export-dpi-choice"
-              className="visually-hidden"
-              checked={!presetActive}
-              onChange={() => settings.set({ customDpi: true })}
-            />
-            {e.custom}
-          </label>
-        </div>
-        {!presetActive && (
+        {target === 'custom' && (
           <div className="export-row">
+            <label className="export-label" htmlFor="export-width">
+              {e.width}
+            </label>
+            <input
+              id="export-width"
+              className="text-input export-number"
+              inputMode="decimal"
+              value={widthText}
+              onChange={(ev) => setWidth(ev.target.value)}
+              onBlur={() => setWidthText(round(settings.width, settings.unit))}
+            />
+            <select
+              className="export-select"
+              aria-label={e.unit}
+              value={settings.unit}
+              onChange={(ev) => setUnit(ev.target.value as Unit)}
+            >
+              <option value="mm">mm</option>
+              <option value="in">in</option>
+              <option value="px">px</option>
+            </select>
             <label className="export-label" htmlFor="export-dpi">
               {e.dpi}
             </label>
@@ -223,14 +183,22 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
             />
           </div>
         )}
-        <p className="muted small no-margin numeric">
-          {format(e.pixels, {
-            w: size.width,
-            h: size.height,
-            mp: nf.format(mp),
-            size: `${physical(size.width)} × ${physical(size.height)}`,
-          })}
-        </p>
+
+        <dl className="export-summary">
+          <dt>{e.size}</dt>
+          <dd className="numeric">
+            {target === 'presentation' ? pixels : `${printed} (${pixels})`}
+          </dd>
+          {target !== 'presentation' && (
+            <>
+              <dt>{e.resolution}</dt>
+              <dd className="numeric">{size.dpi} dpi</dd>
+            </>
+          )}
+          <dt>{e.megapixels}</dt>
+          <dd className="numeric">{nf.format(mp)} MP</dd>
+        </dl>
+        {isPrint(target) && <p className="muted small no-margin">{e.printFit}</p>}
         {tooLarge && (
           <p className="error-text" role="alert">
             {format(e.tooLarge, { max: MAX_MP })}
@@ -238,6 +206,23 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
         )}
         {!tooLarge && mp > LARGE_MP && <p className="warn-text">{e.large}</p>}
       </fieldset>
+
+      {isPrint(target) && (
+        <fieldset className="export-field" disabled={busy}>
+          <legend className="section-label">{e.quality}</legend>
+          {PRINT_DPIS.map((d) => (
+            <label key={d} className="check">
+              <input
+                type="radio"
+                name="export-print-dpi"
+                checked={settings.printDpi === d}
+                onChange={() => settings.set({ printDpi: d })}
+              />
+              <span>{e.printDpi[d]}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
 
       {frames.length > 1 && (
         <fieldset className="export-field" disabled={busy}>
@@ -338,3 +323,5 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
 function round(v: number, unit: Unit): string {
   return String(Number(v.toFixed(DECIMALS[unit])));
 }
+
+const PRINT_TARGETS: Target[] = ['a5p', 'a5l', 'a4p', 'a4l', 'a3p', 'a3l'];
