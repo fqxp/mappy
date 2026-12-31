@@ -1,11 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { initialProject, useProject } from '../state/project';
+import { initialProjectState, useProject } from '../state/project';
 import { StylePanel } from './StylePanel';
 
 describe('StylePanel', () => {
-  beforeEach(() => useProject.setState(initialProject));
+  beforeEach(() => useProject.setState(initialProjectState()));
 
   it('selects a map style', async () => {
     const user = userEvent.setup();

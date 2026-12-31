@@ -1,10 +1,16 @@
-import { AttributionControl, Map as MlMap, NavigationControl, setWorkerUrl } from 'maplibre-gl';
+import { Map as MlMap, setWorkerUrl } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { FramesStrip } from '../components/FramesStrip';
 import { useT } from '../i18n';
-import { useProject } from '../state/project';
+import { currentFrame, useProject } from '../state/project';
 import { applyBaseToggles, snapshotVisibility } from './baseLayers';
+import { CutoutOverlay } from './CutoutOverlay';
+import { fitCutout, rotateAroundCutout } from './camera';
+import { DrawLayer } from './DrawLayer';
+import { FineTune } from './FineTune';
+import { MapControls } from './MapControls';
 import { findRenderer } from './renderers';
 
 type Status = 'loading' | 'ready' | 'error' | 'unsupported';
@@ -15,20 +21,18 @@ setWorkerUrl(workerUrl);
 
 const EMPTY_STYLE = { version: 8 as const, sources: {}, layers: [] };
 
-/** The interactive base map. Highlights, cutout and labels are added on top in later milestones. */
+/** The interactive map with the cutout, its controls and the frames strip. */
 export default function MapView() {
   const { t, lang } = useT();
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<MlMap | null>(null);
+  const [map, setMap] = useState<MlMap | null>(null);
   const originalVisibility = useRef(new Map<string, boolean>());
-  const attributionRef = useRef<AttributionControl | null>(null);
   const [status, setStatus] = useState<Status>('loading');
   const [attempt, setAttempt] = useState(0);
 
   const rendererId = useProject((s) => s.renderer);
   const names = useProject((s) => s.baseNames);
   const pois = useProject((s) => s.basePois);
-  const credit = useProject((s) => s.credit);
   const renderer = findRenderer(rendererId);
 
   const togglesRef = useRef({ names, pois });
@@ -38,13 +42,15 @@ export default function MapView() {
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    let map: MlMap;
+    const cut = currentFrame(useProject.getState()).cut;
+    let m: MlMap;
     try {
-      map = new MlMap({
+      m = new MlMap({
         container,
         style: EMPTY_STYLE,
-        center: [10.45, 51.16],
-        zoom: 5.4,
+        center: cut.center,
+        zoom: 5,
+        bearing: cut.bearing,
         attributionControl: false,
         dragRotate: false,
         pitchWithRotate: false,
@@ -55,30 +61,43 @@ export default function MapView() {
       setStatus('unsupported');
       return;
     }
-    map.touchZoomRotate.disableRotation();
-    map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
-    map.on('style.load', () => {
-      const layers = map.getStyle()?.layers ?? [];
-      originalVisibility.current = snapshotVisibility(layers);
-      applyBaseToggles(map, togglesRef.current, originalVisibility.current);
+    // Rotation belongs to the cutout (Fine-tune), not to gestures.
+    m.touchZoomRotate.disableRotation();
+    m.keyboard.disableRotation();
+    m.once('load', () => fitCutout(m));
+    m.on('style.load', () => {
+      // Some styles ask for a globe; prints need a flat map.
+      m.setProjection({ type: 'mercator' });
+      originalVisibility.current = snapshotVisibility(m.getStyle()?.layers ?? []);
+      applyBaseToggles(m, togglesRef.current, originalVisibility.current);
       setStatus('ready');
     });
     // A style URL that fails is reported here, not as a rejected promise. Tile errors after
     // the style has loaded are left alone: MapLibre retries them.
-    map.on('error', () => {
-      if (!map.isStyleLoaded()) setStatus((s) => (s === 'loading' ? 'error' : s));
+    m.on('error', () => {
+      if (!m.isStyleLoaded()) setStatus((s) => (s === 'loading' ? 'error' : s));
     });
-    mapRef.current = map;
+    setMap(m);
     return () => {
-      map.remove();
-      mapRef.current = null;
+      m.remove();
+      setMap(null);
     };
   }, []);
+
+  // Show the frame's cutout when another frame is selected; follow the cutout's rotation.
+  useEffect(() => {
+    if (!map) return;
+    return useProject.subscribe((s, prev) => {
+      const now = currentFrame(s);
+      const before = currentFrame(prev);
+      if (now.id !== before.id) fitCutout(map, now.cut);
+      else if (now.cut.bearing !== before.cut.bearing) rotateAroundCutout(map, now.cut);
+    });
+  }, [map]);
 
   // Load the selected style (again when the language changes: VersaTiles labels follow it).
   // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` re-runs the load on retry
   useEffect(() => {
-    const map = mapRef.current;
     if (!map) return;
     let cancelled = false;
     setStatus('loading');
@@ -93,35 +112,27 @@ export default function MapView() {
     return () => {
       cancelled = true;
     };
-  }, [renderer, lang, attempt]);
+  }, [map, renderer, lang, attempt]);
 
   useEffect(() => {
-    const map = mapRef.current;
     if (map && status === 'ready')
       applyBaseToggles(map, { names, pois }, originalVisibility.current);
-  }, [names, pois, status]);
-
-  // With our credit line switched off, keep MapLibre's compact (ⓘ) attribution on screen.
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    if (attributionRef.current) map.removeControl(attributionRef.current);
-    attributionRef.current = null;
-    if (!credit) {
-      attributionRef.current = new AttributionControl({
-        compact: true,
-        customAttribution: renderer.credit,
-      });
-      map.addControl(attributionRef.current, 'bottom-right');
-    }
-  }, [credit, renderer]);
+  }, [map, names, pois, status]);
 
   const retry = useCallback(() => setAttempt((a) => a + 1), []);
 
   return (
     <div className="map-view">
       <div ref={containerRef} className="map-canvas" />
-      {credit && <div className="map-credit">{renderer.credit}</div>}
+      {map && (
+        <>
+          <CutoutOverlay map={map} />
+          <DrawLayer map={map} />
+          <MapControls map={map} />
+          <FineTune map={map} />
+        </>
+      )}
+      <FramesStrip />
       {status === 'loading' && (
         <div className="map-status" role="status">
           {t.mapLoading}
