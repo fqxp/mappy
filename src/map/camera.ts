@@ -46,8 +46,8 @@ function currentInsets(map: MlMap) {
   return mapInsets(mobile, panelHidden, sheetExpanded, map.getContainer().clientHeight);
 }
 
-/** Room around the cutout when showing it whole: 2em. */
-const FIT_MARGIN_PX = 32;
+/** Room around the cutout when showing it whole: 1em. */
+const FIT_MARGIN_PX = 16;
 
 /** Shows the whole cutout as large as fits, centered in the part of the map not covered by panels. */
 export function fitCutout(map: MlMap, cut: Cutout = currentFrame(useProject.getState()).cut): void {
