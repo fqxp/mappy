@@ -78,7 +78,7 @@ describe('Export dialog', () => {
     expect(screen.getByRole('textbox', { name: 'Width' })).toHaveValue('10');
     const width = screen.getByRole('textbox', { name: 'Width' });
     await user.clear(width);
-    await user.type(width, '100');
+    await user.type(width, '200');
     expect(screen.getByRole('alert')).toHaveTextContent('Too large');
     expect(screen.getByRole('button', { name: 'Export PNG' })).toBeDisabled();
   });
