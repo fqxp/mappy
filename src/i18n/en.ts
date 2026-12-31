@@ -62,7 +62,6 @@ export const en = {
     zoomOut: 'Zoom out',
     fit: 'Show the whole cutout',
     north: 'Rotate the cutout back to north',
-    credit: 'Map credits',
     fromView: 'Make the cutout match the visible map',
     draw: 'Draw a new cutout',
     drawHint: 'Drag on the map to draw the new cutout. Esc cancels.',

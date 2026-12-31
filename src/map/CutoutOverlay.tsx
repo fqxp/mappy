@@ -16,7 +16,6 @@ import {
   screenRect,
   visibility,
 } from './cutout';
-import { findRenderer } from './renderers';
 
 type Drag =
   { mode: 'move'; last: Point } | { mode: 'resize'; sx: 1 | -1; sy: 1 | -1; fixed: Point };
@@ -33,9 +32,7 @@ export function CutoutOverlay({ map }: { map: MlMap }) {
   const { t, lang } = useT();
   const cam = useMapCamera(map);
   const frame = useCurrentFrame();
-  const credit = useProject((s) => s.credit);
   const windRose = useProject((s) => s.windRose);
-  const renderer = useProject((s) => findRenderer(s.renderer));
   const setCut = useProject((s) => s.setCut);
   const setRatio = useProject((s) => s.setRatio);
   const drag = useRef<Drag | null>(null);
@@ -130,7 +127,6 @@ export function CutoutOverlay({ map }: { map: MlMap }) {
           <span className="cutout-chip numeric">{ratioText} : 1</span>
         </div>
 
-        {credit && <div className="cutout-credit">{renderer.credit}</div>}
         {windRose && <WindRose bearing={frame.cut.bearing} />}
 
         {CORNERS.map(({ sx, sy, cls }) => (

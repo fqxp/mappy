@@ -64,7 +64,6 @@ export const de: Messages = {
     zoomOut: 'Verkleinern',
     fit: 'Ganzen Ausschnitt zeigen',
     north: 'Ausschnitt wieder nach Norden ausrichten',
-    credit: 'Kartennachweis',
     fromView: 'Ausschnitt an sichtbare Karte anpassen',
     draw: 'Neuen Ausschnitt zeichnen',
     drawHint: 'Ziehe auf der Karte, um den neuen Ausschnitt zu zeichnen. Esc bricht ab.',

@@ -132,6 +132,8 @@ export default function MapView() {
         </>
       )}
       <FramesStrip />
+      {/* Required by the map data licenses; on screen always, in exports as chosen. */}
+      <div className="map-credit">{renderer.credit}</div>
       {status === 'loading' && (
         <div className="map-status" role="status">
           {t.mapLoading}
