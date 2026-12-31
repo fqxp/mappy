@@ -1,6 +1,7 @@
 import type { Map as MlMap } from 'maplibre-gl';
 import { type PointerEvent, useRef } from 'react';
 import { ArrowIcon, MoveIcon } from '../components/icons';
+import { NORTH_ARROW_PATH } from '../export/overlay';
 import { useT } from '../i18n';
 import { currentFrame, useCurrentFrame, useProject } from '../state/project';
 import { useUi } from '../state/ui';
@@ -207,7 +208,7 @@ export function WindRose({ bearing }: { bearing: number }) {
     <svg className="wind-rose" viewBox="-20 -26 40 52" aria-hidden="true">
       <g transform={`rotate(${-bearing})`}>
         <path
-          d="M0 -12 L7 12 L0 7 L-7 12 Z"
+          d={NORTH_ARROW_PATH}
           fill="#1b1f24"
           stroke="#ffffff"
           strokeWidth="1.5"

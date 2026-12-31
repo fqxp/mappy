@@ -1,11 +1,19 @@
 import { useT } from '../i18n';
 import { useSettings } from '../state/settings';
 import { useEffectiveTheme } from '../state/theme';
-import { FolderIcon, LogoIcon, MoonIcon, SunIcon } from './icons';
+import { ExportIcon, FolderIcon, LogoIcon, MoonIcon, SunIcon } from './icons';
 import { MoreMenu } from './MoreMenu';
 import { ProjectName } from './ProjectName';
 
-export function Header({ onAbout, onProjects }: { onAbout: () => void; onProjects: () => void }) {
+export function Header({
+  onAbout,
+  onProjects,
+  onExport,
+}: {
+  onAbout: () => void;
+  onProjects: () => void;
+  onExport: () => void;
+}) {
   const { t } = useT();
   const theme = useEffectiveTheme();
   const setTheme = useSettings((s) => s.setTheme);
@@ -26,6 +34,15 @@ export function Header({ onAbout, onProjects }: { onAbout: () => void; onProject
       >
         <FolderIcon />
         <span className="desktop-only">{t.projects.button}</span>
+      </button>
+      <button
+        type="button"
+        className="header-button primary"
+        onClick={onExport}
+        aria-label={t.exportDialog.button}
+      >
+        <ExportIcon />
+        <span className="desktop-only">{t.exportDialog.button}</span>
       </button>
       <button
         type="button"
