@@ -46,15 +46,18 @@ function currentInsets(map: MlMap) {
   return mapInsets(mobile, panelHidden, sheetExpanded, map.getContainer().clientHeight);
 }
 
-/** Shows the whole cutout, centered in the part of the map not covered by panels. */
+/** Room around the cutout when showing it whole: 2em. */
+const FIT_MARGIN_PX = 32;
+
+/** Shows the whole cutout as large as fits, centered in the part of the map not covered by panels. */
 export function fitCutout(map: MlMap, cut: Cutout = currentFrame(useProject.getState()).cut): void {
   const el = map.getContainer();
   const pad = currentInsets(map);
-  const w = Math.max(100, el.clientWidth - pad.left - pad.right);
-  const h = Math.max(100, el.clientHeight - pad.top - pad.bottom);
+  const w = Math.max(100 + 2 * FIT_MARGIN_PX, el.clientWidth - pad.left - pad.right);
+  const h = Math.max(100 + 2 * FIT_MARGIN_PX, el.clientHeight - pad.top - pad.bottom);
   map.jumpTo({
     center: cut.center,
-    zoom: zoomToFit(cut, w, h),
+    zoom: zoomToFit(cut, w - 2 * FIT_MARGIN_PX, h - 2 * FIT_MARGIN_PX, 1),
     bearing: cut.bearing,
     padding: pad,
   });
