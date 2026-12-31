@@ -34,6 +34,12 @@ const ofmCalm = async (): Promise<StyleSpecification> => {
   return calmStyle((await res.json()) as StyleSpecification);
 };
 
+const ofmOutlines = async (): Promise<StyleSpecification> => {
+  const res = await fetch('https://tiles.openfreemap.org/styles/positron');
+  if (!res.ok) throw new Error(`Style request failed: ${res.status}`);
+  return outlineStyle(calmStyle((await res.json()) as StyleSpecification));
+};
+
 const versatiles = (theme: string) => async (lang: string) => {
   const { osm, inlineSources } = await import('@versatiles/style');
   // In the browser, `base` defaults to the page origin; tiles, fonts and sprites live on the tile server.
@@ -58,6 +64,14 @@ export const renderers: Renderer[] = [
     load: ofmCalm,
     credit: OFM_CREDIT,
     preview: ['#ececea', '#d6e1ea', '#e4eadd', '#d9d9d5'],
+  },
+  {
+    id: 'outlines',
+    group: 'own',
+    label: { key: 'outlines' },
+    load: ofmOutlines,
+    credit: OFM_CREDIT,
+    preview: ['#ffffff', '#ffffff', '#ffffff', '#8c8c8c'],
   },
   ...(
     [
@@ -143,4 +157,53 @@ export function calmStyle(style: StyleSpecification): StyleSpecification {
       };
     });
   return { ...style, name: 'Print calm', layers };
+}
+
+const OUTLINE_COLOR = '#8c8c8c';
+const WATER_OUTLINE_COLOR = '#5b8db8';
+/** The thinnest line: 1 CSS px, i.e. 1 px on screen and 1/96 in in print. */
+const OUTLINE_WIDTH = 1;
+
+/**
+ * A line drawing: areas become their outlines, every line is drawn 1 px wide, on white.
+ * Labels stay as in the calm style.
+ */
+export function outlineStyle(style: StyleSpecification): StyleSpecification {
+  const colorFor = (l: { 'source-layer'?: string; id: string }) =>
+    l['source-layer'] === 'water' || l['source-layer'] === 'waterway' || /water/.test(l.id)
+      ? WATER_OUTLINE_COLOR
+      : OUTLINE_COLOR;
+  const layers = style.layers.flatMap((l): StyleSpecification['layers'] => {
+    if (l.type === 'background') {
+      return [{ ...l, paint: { 'background-color': '#ffffff' } }];
+    }
+    if (l.type === 'fill') {
+      // Fill layout properties (fill-sort-key) are invalid on lines; keep only the visibility.
+      const { paint: _, type: __, layout, ...rest } = l;
+      return [
+        {
+          ...rest,
+          ...(layout?.visibility ? { layout: { visibility: layout.visibility } } : {}),
+          type: 'line',
+          paint: { 'line-color': colorFor(l), 'line-width': OUTLINE_WIDTH },
+        } as StyleSpecification['layers'][number],
+      ];
+    }
+    if (l.type === 'line') {
+      const dash = l.paint?.['line-dasharray'];
+      return [
+        {
+          ...l,
+          paint: {
+            'line-color': colorFor(l),
+            'line-width': OUTLINE_WIDTH,
+            ...(dash ? { 'line-dasharray': dash } : {}),
+          },
+        },
+      ];
+    }
+    if (l.type === 'fill-extrusion' || l.type === 'hillshade' || l.type === 'raster') return [];
+    return [l];
+  });
+  return { ...style, name: 'Outlines', layers };
 }

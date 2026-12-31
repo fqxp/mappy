@@ -27,6 +27,7 @@ export const de: Messages = {
   },
   styles: {
     printCalm: 'Ruhig (Druck)',
+    outlines: 'Nur Umrisse',
     bmColor: 'Farbe',
     bmRelief: 'Relief',
     bmNight: 'Nacht',

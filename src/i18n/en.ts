@@ -25,6 +25,7 @@ export const en = {
   },
   styles: {
     printCalm: 'Print calm',
+    outlines: 'Outlines only',
     bmColor: 'Color',
     bmRelief: 'Relief',
     bmNight: 'Night',
