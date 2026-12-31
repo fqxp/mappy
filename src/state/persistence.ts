@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { defaultExportSettings, exportSettingsSchema } from '../export/settings';
 import { RATIOS } from '../map/cutout';
 import { FONTS, SYMBOLS } from '../objects/model';
 import { type ProjectState, useProject } from './project';
@@ -86,6 +87,8 @@ export const projectFileSchema = z.object({
     current: z.number().int().min(0),
     frames: z.array(frameSchema).min(1),
     objects: z.array(objectSchema),
+    // Older files have none; the defaults apply then.
+    exportSettings: exportSettingsSchema.optional(),
   }),
 });
 
@@ -127,6 +130,7 @@ export function toFile(s: ProjectState, savedAt = new Date().toISOString()): Pro
       current: s.current,
       frames: s.frames,
       objects: s.objects,
+      exportSettings: s.exportSettings,
     },
   };
 }
@@ -139,6 +143,7 @@ export function parseFile(data: unknown): ProjectState | null {
   const ids = new Set(p.objects.map((o) => o.id));
   return {
     ...p,
+    exportSettings: p.exportSettings ?? defaultExportSettings(),
     current: Math.min(p.current, p.frames.length - 1),
     // Drop references to objects that are not in the file.
     frames: p.frames.map((f) => ({ ...f, hidden: f.hidden.filter((h) => ids.has(h)) })),

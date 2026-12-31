@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useExportSettings } from '../state/exportSettings';
 import { type Frame, initialProjectState, useProject } from '../state/project';
 import { ExportDialog } from './ExportDialog';
 
@@ -26,6 +25,15 @@ function setup(frames = 1) {
   const frame: Frame = { ...f, cut: { ...f.cut, w: 0.002, h: 0.001 } };
   useProject.setState({
     ...s,
+    exportSettings: {
+      target: 'a4l',
+      printDpi: 300,
+      width: 254,
+      unit: 'mm',
+      dpi: 300,
+      allFrames: false,
+      detail: 0,
+    },
     frames: Array.from({ length: frames }, (_, i) => ({ ...frame, id: `f${i}` })),
   });
 }
@@ -34,15 +42,6 @@ const target = () => screen.getByRole('combobox', { name: 'Export for' });
 
 describe('Export dialog', () => {
   beforeEach(() => {
-    useExportSettings.setState({
-      target: 'a4l',
-      printDpi: 300,
-      width: 254,
-      unit: 'mm',
-      dpi: 300,
-      allFrames: false,
-      detail: 0,
-    });
     exportFrames.mockClear();
     downloadBlob.mockClear();
   });
@@ -107,5 +106,20 @@ describe('Export dialog', () => {
     await user.click(screen.getByRole('button', { name: 'Export PNG' }));
     await vi.waitFor(() => expect(downloadBlob).toHaveBeenCalled());
     expect(exportFrames.mock.calls[0]?.[0]).toMatchObject({ detail: 1 });
+  });
+});
+
+describe('Export settings', () => {
+  it('belong to the project and start with the screen size', async () => {
+    useProject.setState(initialProjectState());
+    expect(useProject.getState().exportSettings.target).toBe('presentation');
+    useProject.getState().setExportSettings({ target: 'a3p' });
+    const { toFile, parseFile } = await import('../state/persistence');
+    const back = parseFile(JSON.parse(JSON.stringify(toFile(useProject.getState()))));
+    expect(back?.exportSettings.target).toBe('a3p');
+    // Files from before keep working, with the defaults.
+    const old = toFile(useProject.getState()) as { project: Record<string, unknown> };
+    delete old.project.exportSettings;
+    expect(parseFile(old)?.exportSettings.target).toBe('presentation');
   });
 });

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { defaultExportSettings, type ExportSettings } from '../export/settings';
 import { type Cutout, type Ratio, withRatio } from '../map/cutout';
 import { DEFAULT_RENDERER } from '../map/renderers';
 import type { LabelStyle, MapObject, ObjectStyle } from '../objects/model';
@@ -32,6 +33,8 @@ export type ProjectState = {
   keepCut: boolean;
   /** Highlighted places and free labels, drawn in list order (later ones on top). */
   objects: MapObject[];
+  /** Target, resolution, detail…; part of the project so each map remembers its own. */
+  exportSettings: ExportSettings;
 };
 
 type ProjectStore = ProjectState & {
@@ -43,6 +46,7 @@ type ProjectStore = ProjectState & {
   setBasePois: (on: boolean) => void;
   setCredit: (on: boolean) => void;
   setWindRose: (on: boolean) => void;
+  setExportSettings: (patch: Partial<ExportSettings>) => void;
   setCut: (cut: Cutout) => void;
   setRatio: (ratio: Ratio) => void;
   selectFrame: (index: number) => void;
@@ -80,6 +84,7 @@ export function initialProjectState(): ProjectState {
     current: 0,
     keepCut: true,
     objects: [],
+    exportSettings: defaultExportSettings(),
   };
 }
 
@@ -97,6 +102,7 @@ export const useProject = create<ProjectStore>()((set) => ({
   setBasePois: (basePois) => set({ basePois }),
   setCredit: (credit) => set({ credit }),
   setWindRose: (windRose) => set({ windRose }),
+  setExportSettings: (patch) => set((s) => ({ exportSettings: { ...s.exportSettings, ...patch } })),
   setCut: (cut) => set((s) => ({ frames: mapFrames(s, (f) => ({ ...f, cut })) })),
   setRatio: (ratio) =>
     set((s) => {
