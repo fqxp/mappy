@@ -160,8 +160,11 @@ export function calmStyle(style: StyleSpecification): StyleSpecification {
 }
 
 const OUTLINE_COLOR = '#000000';
-/** The thinnest line: 1 CSS px, i.e. 1 px on screen and 1/96 in in print. */
+/** 1 px on screen; exports draw these layers exactly 1 output pixel wide (see `hairlines`). */
 const OUTLINE_WIDTH = 1;
+/** Layer metadata flag: draw this line as thin as possible, 1 device pixel. */
+export const HAIRLINE = 'mappy:hairline';
+const hairlineMeta = (m: unknown) => ({ ...(m as object | undefined), [HAIRLINE]: true });
 
 /**
  * A black-and-white line drawing: areas become their outlines, every line is drawn 1 px wide
@@ -180,6 +183,7 @@ export function outlineStyle(style: StyleSpecification): StyleSpecification {
           ...rest,
           ...(layout?.visibility ? { layout: { visibility: layout.visibility } } : {}),
           type: 'line',
+          metadata: hairlineMeta(l.metadata),
           paint: { 'line-color': OUTLINE_COLOR, 'line-width': OUTLINE_WIDTH },
         } as StyleSpecification['layers'][number],
       ];
@@ -189,6 +193,7 @@ export function outlineStyle(style: StyleSpecification): StyleSpecification {
       return [
         {
           ...l,
+          metadata: hairlineMeta(l.metadata),
           paint: {
             'line-color': OUTLINE_COLOR,
             'line-width': OUTLINE_WIDTH,

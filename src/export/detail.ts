@@ -1,3 +1,4 @@
+import { HAIRLINE } from '../map/renderers';
 import type { StyleSpecification } from '../map/types';
 
 /**
@@ -126,8 +127,8 @@ function typicalWidth(v: Json): number | undefined {
 }
 
 /**
- * For more detail: every line that isn't a street (borders, rivers, outlines, contours…) is drawn
- * at the thinnest width, 1 px at print size. Streets keep their widths. Dashes are measured in
+ * For more detail: every line that isn't a street (borders, rivers, outlines, contours…) becomes
+ * a hairline (see `hairlines`). Streets keep their widths. Dashes are measured in
  * line widths, so they are stretched to keep their length.
  */
 export function thinLines(style: StyleSpecification): StyleSpecification {
@@ -143,6 +144,27 @@ export function thinLines(style: StyleSpecification): StyleSpecification {
     paint['line-width'] = 1;
     delete paint['line-gap-width'];
     delete paint['line-blur'];
+    return { ...l, metadata: { ...(l.metadata as object | undefined), [HAIRLINE]: true }, paint };
+  }) as StyleSpecification['layers'];
+  return { ...style, layers };
+}
+
+/**
+ * Draws flagged layers exactly `width` render px wide (1 device pixel of the export). Dashes are
+ * measured in line widths, so they are stretched to keep their length on paper.
+ */
+export function hairlines(style: StyleSpecification, width: number): StyleSpecification {
+  const layers = style.layers.map((l) => {
+    if (l.type !== 'line' || !(l.metadata as Record<string, unknown> | undefined)?.[HAIRLINE]) {
+      return l;
+    }
+    const paint = { ...(l.paint as Record<string, Json> | undefined) };
+    const before = typicalWidth(paint['line-width'] ?? 1) ?? 1;
+    const dash = paint['line-dasharray'];
+    if (Array.isArray(dash) && dash.every((d) => typeof d === 'number')) {
+      paint['line-dasharray'] = dash.map((d) => ((d as number) * before) / width);
+    }
+    paint['line-width'] = width;
     return { ...l, paint };
   }) as StyleSpecification['layers'];
   return { ...style, layers };

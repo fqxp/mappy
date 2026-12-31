@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StyleSpecification } from '../map/types';
-import { scaleStyle, scaleValue, thinLines } from './detail';
+import { hairlines, scaleStyle, scaleValue, thinLines } from './detail';
 import { exportSize, planTiles, renderRatio } from './layout';
 
 describe('detail', () => {
@@ -130,5 +130,28 @@ describe('detail', () => {
     expect(out.layers[0]).toEqual(style.layers[0]);
     expect(out.layers[1]).toMatchObject({ paint: { 'line-width': 1, 'line-dasharray': [6, 3] } });
     expect(out.layers[2]).toEqual(style.layers[2]);
+  });
+
+  it('draws flagged lines exactly one device pixel wide, dashes kept on paper', () => {
+    const style = {
+      version: 8,
+      sources: {},
+      layers: [
+        {
+          id: 'outline',
+          type: 'line',
+          source: 's',
+          metadata: { 'mappy:hairline': true },
+          paint: { 'line-width': 4, 'line-dasharray': [2, 1] },
+        },
+        { id: 'road', type: 'line', source: 's', paint: { 'line-width': 4 } },
+      ],
+    } as unknown as StyleSpecification;
+    // 600 dpi with "Much more": render ratio 600 / 384, so 1 device px is 0.64 render px.
+    const out = hairlines(style, 384 / 600);
+    expect(out.layers[0]).toMatchObject({
+      paint: { 'line-width': 0.64, 'line-dasharray': [12.5, 6.25] },
+    });
+    expect(out.layers[1]).toEqual(style.layers[1]);
   });
 });
