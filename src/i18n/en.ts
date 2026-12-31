@@ -211,6 +211,8 @@ export const en = {
       a4l: 'A4 landscape',
       a3p: 'A3 portrait',
       a3l: 'A3 landscape',
+      a2p: 'A2 portrait',
+      a2l: 'A2 landscape',
       presentation: 'Presentation (1920 × 1080)',
       custom: 'Custom size',
     },

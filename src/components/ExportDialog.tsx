@@ -347,4 +347,4 @@ function round(v: number, unit: Unit): string {
   return String(Number(v.toFixed(DECIMALS[unit])));
 }
 
-const PRINT_TARGETS: Target[] = ['a5p', 'a5l', 'a4p', 'a4l', 'a3p', 'a3l'];
+const PRINT_TARGETS: Target[] = ['a5p', 'a5l', 'a4p', 'a4l', 'a3p', 'a3l', 'a2p', 'a2l'];

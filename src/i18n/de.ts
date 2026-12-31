@@ -221,6 +221,8 @@ export const de: Messages = {
       a4l: 'A4 Querformat',
       a3p: 'A3 Hochformat',
       a3l: 'A3 Querformat',
+      a2p: 'A2 Hochformat',
+      a2l: 'A2 Querformat',
       presentation: 'Präsentation (1920 × 1080)',
       custom: 'Eigene Größe',
     },

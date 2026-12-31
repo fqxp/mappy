@@ -24,6 +24,8 @@ export const TARGETS = [
   'a4l',
   'a3p',
   'a3l',
+  'a2p',
+  'a2l',
   'presentation',
   'custom',
 ] as const;
@@ -37,6 +39,8 @@ export const PAPER_MM: Record<Exclude<Target, 'presentation' | 'custom'>, [numbe
   a4l: [297, 210],
   a3p: [297, 420],
   a3l: [420, 297],
+  a2p: [420, 594],
+  a2l: [594, 420],
 };
 export const PRESENTATION_PX: [number, number] = [1920, 1080];
 
